@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="华泰巡检">
+<meta name="theme-color" content="#0f3d63">
+<meta name="format-detection" content="telephone=no">
+<title>华泰自动化巡检工作台</title>
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
+<link rel="mask-icon" href="icons/icon-192.png" color="#0f3d63">
+<style>
+:root{
+  --bg:#f2f5f8; --panel:#ffffff; --line:#e2e8ef; --line2:#eef2f6;
+  --text:#1a2733; --muted:#71808f; --soft:#9aa8b5;
+  --brand:#15507a; --brand2:#1d6fa5; --accent:#0e8a8a;
+  --ok:#0d8a5f; --okbg:#e6f6ee; --bad:#c0392b; --badbg:#fdecea;
+  --warn:#b7791f; --warnbg:#fdf5e4; --info:#2563eb; --infobg:#eaf0fe;
+  --radius:14px; --radius-sm:10px;
+  --shadow:0 1px 2px rgba(16,32,48,.06),0 4px 14px rgba(16,32,48,.06);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  background:var(--bg); color:var(--text); font-size:15px; line-height:1.55;
+  -webkit-text-size-adjust:100%;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--text)}
+textarea{resize:vertical}
+
+/* ---------- 布局 ---------- */
+.app{display:flex;min-height:100vh}
+.side{width:236px;flex:0 0 236px;background:#0f3d63;color:#dbe7f2;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.side .brand{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.side .brand b{font-size:16px;display:block;letter-spacing:.3px}
+.side .brand small{color:#8fb0cb;font-size:11.5px;display:block;margin-top:3px}
+.nav{flex:1;overflow-y:auto;padding:8px 8px 20px}
+.nav-group{margin-top:12px}
+.nav-group h4{font-size:11px;font-weight:600;letter-spacing:.08em;color:#7fa3c0;margin:0 0 6px;padding:0 10px}
+.nav a{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;color:#cfe0ee;text-decoration:none;font-size:13.5px;margin-bottom:2px;position:relative}
+.nav a:hover{background:rgba(255,255,255,.08)}
+.nav a.act{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.nav a .ei{width:20px;text-align:center;font-size:14px}
+.nav a .done{position:absolute;right:8px;font-size:11px;color:#7fe0a8}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px 16px}
+.topbar .t-title{font-weight:700;font-size:16px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 13px;border-radius:10px;font-size:13.5px;font-weight:600;background:var(--panel);border:1px solid var(--line);white-space:nowrap;min-height:38px}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.btn.pri:disabled{opacity:.45}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--brand)}
+.btn.sm{padding:5px 9px;font-size:12.5px;min-height:32px;border-radius:8px}
+.btn.danger{color:var(--bad);border-color:#f0c7c2;background:var(--badbg)}
+
+.content{padding:14px 16px 80px;max-width:1040px;width:100%;margin:0 auto}
+.mob-menu{display:none}
+
+/* ---------- 卡片 ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+.card .sub{color:var(--muted);font-size:12.5px}
+
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi .k{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;box-shadow:var(--shadow)}
+.kpi .k .v{font-size:26px;font-weight:800;letter-spacing:-.5px;line-height:1.15}
+.kpi .k .l{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi .k .d{font-size:11.5px;color:var(--soft);margin-top:5px}
+.kpi .k.ok .v{color:var(--ok)} .kpi .k.bad .v{color:var(--bad)} .kpi .k.warn .v{color:var(--warn)} .kpi .k.info .v{color:var(--info)}
+
+/* ---------- 表单 ---------- */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field .inp{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:var(--radius-sm);background:#fff;min-height:46px;transition:border-color .15s}
+.field .inp:focus{outline:none;border-color:var(--brand2);box-shadow:0 0 0 3px rgba(29,111,165,.12)}
+.field textarea.inp{min-height:84px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+.seg{display:inline-flex;background:var(--line2);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:13.5px;font-weight:600;color:var(--muted);min-height:42px;display:inline-flex;align-items:center;gap:6px}
+.chip.on{color:#fff}
+.chip.on.ok{background:var(--ok);border-color:var(--ok)}
+.chip.on.bad{background:var(--bad);border-color:var(--bad)}
+.chip.on.warn{background:var(--warn);border-color:var(--warn)}
+.chip.on.info{background:var(--info);border-color:var(--info)}
+.chip.on.na{background:#8b98a5;border-color:#8b98a5}
+
+/* ---------- 表格 ---------- */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--radius-sm);background:#fff}
+table.tbl{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
+table.tbl th{position:sticky;top:0;background:#f6f9fc;color:var(--muted);font-weight:700;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
+table.tbl td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.tbl tr:last-child td{border-bottom:none}
+table.tbl td input,table.tbl td select{width:100%;min-width:92px;border:1px solid transparent;border-radius:7px;padding:8px 8px;background:#fbfcfd;min-height:40px}
+table.tbl td textarea{width:100%;border:1px solid transparent;border-radius:7px;padding:7px 8px;background:#fbfcfd;line-height:1.45;font-size:13px;min-height:60px;height:auto;overflow:hidden}
+table.tbl td textarea:focus{outline:none;border-color:var(--brand2);background:#fff}
+table.tbl td select{appearance:auto}
+.tbl-wrap::after{content:'⇄ 左右滑动查看更多列';display:block;text-align:right;font-size:11px;color:var(--soft);padding:3px 8px 2px;background:#fff}
+table.tbl td input:focus,table.tbl td select:focus{outline:none;border-color:var(--brand2);background:#fff;box-shadow:0 0 0 2px rgba(29,111,165,.1)}
+table.tbl td.num input{max-width:96px}
+table.tbl tr.hl td{background:#fffaf0}
+
+.kv-table{border-collapse:collapse;width:100%;font-size:13.5px}
+.kv-table td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
+.kv-table td:first-child{color:var(--muted);font-weight:600;white-space:nowrap;width:38%}
+.kv-table td:last-child{font-weight:500}
+.kv-table tr.grp td{background:#f6f9fc;font-weight:700;color:var(--brand);font-size:13px}
+
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.6;white-space:nowrap}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+.badge.bad{background:var(--badbg);color:var(--bad)}
+.badge.warn{background:var(--warnbg);color:var(--warn)}
+.badge.info{background:var(--infobg);color:var(--info)}
+.badge.mut{background:var(--line2);color:var(--muted)}
+
+.concl{display:flex;gap:9px;background:#f7fafc;border:1px solid var(--line);border-left:4px solid var(--brand2);border-radius:10px;padding:11px 12px;margin-top:12px;font-size:13.5px}
+.concl .ci{font-size:15px}
+
+/* ---------- 检查项行 ---------- */
+.ck-item{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#fff}
+.ck-item .ck-h{display:flex;gap:8px;align-items:baseline;margin-bottom:10px}
+.ck-item .ck-h .no{font-size:11.5px;color:var(--muted);background:var(--line2);padding:1px 7px;border-radius:6px;flex:0 0 auto}
+.ck-item .ck-h .tx{font-weight:600;font-size:14px}
+.ck-item .ck-h .sb{color:var(--soft);font-size:12.5px}
+.ck-res{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px}
+.ck-item .note{margin-top:8px}
+.ck-item .note textarea{width:100%;border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;min-height:44px;font-size:13.5px;line-height:1.45}
+.ck-item .note textarea:focus{outline:none;border-color:var(--brand2)}
+.ck-item.bad{border-color:#f0c7c2;background:#fffafa}
+.ck-item.ok{border-color:#c9ead9}
+.ck-item.static .ck-res{display:none}
+
+details.orig{margin-top:9px;border-top:1px dashed var(--line);padding-top:8px}
+details.orig summary{font-size:12px;color:var(--soft);cursor:pointer;list-style:none}
+details.orig summary::-webkit-details-marker{display:none}
+details.orig summary::before{content:'▸ ';}
+details.orig[open] summary::before{content:'▾ ';}
+details.orig .oc{font-size:12.5px;color:var(--muted);margin-top:7px;white-space:pre-wrap;word-break:break-word;background:#fafbfc;border-radius:8px;padding:9px 10px}
+
+/* ---------- 看板 ---------- */
+.bar{height:8px;border-radius:6px;background:var(--line2);overflow:hidden;margin-top:5px}
+.bar>i{display:block;height:100%;border-radius:6px;background:var(--brand2)}
+.bar.ok>i{background:var(--ok)} .bar.bad>i{background:var(--bad)} .bar.warn>i{background:var(--warn)}
+
+.rank{display:flex;flex-direction:column;gap:10px}
+.rank .r{display:flex;gap:10px;align-items:center}
+.rank .r .n{flex:0 0 26px;height:26px;border-radius:8px;background:var(--line2);color:var(--muted);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.rank .r:nth-child(1) .n{background:var(--badbg);color:var(--bad)}
+.rank .r:nth-child(2) .n{background:var(--warnbg);color:var(--warn)}
+.rank .r:nth-child(3) .n{background:var(--infobg);color:var(--info)}
+.rank .r .b{flex:1;min-width:0}
+.rank .r .b .t{font-size:13.5px;font-weight:600}
+.rank .r .b .s{font-size:12px;color:var(--muted)}
+
+.tag{display:inline-block;padding:3px 9px;border-radius:8px;font-size:12px;font-weight:600;background:var(--line2);color:var(--muted);margin:0 5px 5px 0}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.tag.ok{background:var(--okbg);color:var(--ok)}
+.tag.warn{background:var(--warnbg);color:var(--warn)}
+
+.empty{text-align:center;color:var(--soft);padding:26px 10px;font-size:13.5px}
+.empty .e{font-size:30px;display:block;margin-bottom:8px}
+
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .sp{flex:1}
+
+.hint{font-size:12.5px;color:var(--muted);background:var(--infobg);border-radius:10px;padding:9px 11px;margin-bottom:12px;display:flex;gap:8px}
+
+/* ---------- 底部导航（平板/手机） ---------- */
+.tabbar{display:none;position:fixed;left:0;right:0;bottom:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 4px calc(6px + var(--safe-b));}
+.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;font-size:10.5px;color:var(--muted);border-radius:9px}
+.tabbar .t .ti{font-size:18px;line-height:1}
+.tabbar .t.on{color:var(--brand2);font-weight:700;background:#eef5fb}
+
+@media (max-width: 860px){
+  .side{display:none}
+  .tabbar{display:flex}
+  .content{padding:10px 10px 96px}
+  .card{padding:12px;border-radius:12px}
+  .grid2{grid-template-columns:1fr}
+  .grid3{grid-template-columns:1fr 1fr}
+  .topbar{padding:8px 10px}
+  .topbar .t-title{font-size:15px}
+  table.tbl{min-width:640px}
+  .kpi{grid-template-columns:repeat(2,1fr)}
+  .kpi .k .v{font-size:22px}
+}
+@media (max-width: 380px){ .kpi{grid-template-columns:1fr} }
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#1a2733;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <b>华泰自动化巡检工作台</b>
+      <small>空管自动化系统 · 现场巡检记录电子化</small>
+    </div>
+    <nav class="nav" id="sideNav"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="t-title" id="pageTitle">巡检概览</div>
+      <button class="btn sm ghost" id="btnSave" title="保存当前填写">💾 保存</button>
+      <button class="btn sm pri" id="btnSubmit">✓ 完成本次巡检</button>
+    </div>
+    <div class="content" id="view"></div>
+  </div>
+</div>
+
+<nav class="tabbar" id="tabbar"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   数据模型与存储
+   ============================================================ */
+const SCHEMA = [{"id":"basic","name":"基本信息","icon":"📋","group":"overview","type":"kv","source":"检测信息表 / 附表1 巡检前调查表","desc":"委托方、样品、检测环境、设备基础信息、近一年故障/软件更新/备件、上次巡检整改","blocks":[{"title":"检测信息表","rows":[["委托方信息","委托方","中南空管局通导部","中南空管局通导部","中南空管局通导部"],["","委托方地址","广州市白云区机场路南云东街3号","广州市白云区机场路南云东街3号","广州市白云区机场路南云东街3号"],["","联系人","李亮","联系电话","17724047225"],["","委托方式","现场检测","委托单号","ZNJZ-WT-XJ-2026101"],["样品信息","名称","华泰空管自动化系统","华泰空管自动化系统","华泰空管自动化系统"],["","生产商","北京华泰英翔空管技术有限公司","北京华泰英翔空管技术有限公司","北京华泰英翔空管技术有限公司"],["","编号/序列号","/","/","/"],["","型号规格","Skynet-X V10.5.6P2","数量","1"],["","样品状况","良好","接收日期","2026-3-31"],["检测环境","检测地点","桂林空管站航管楼","桂林空管站航管楼","桂林空管站航管楼"],["","温度","22℃","相对湿度","52%"],["检测依据","《MH/T4022-2006空中交通管制自动化系统最低安全高度告警及短期飞行冲突告警功能》 《MH/T4029.2-2024民用航空空中交通管制自动化系统第2 部分：技术要求》 《MH/T4029.3-2020民用航空空中交通管制自动化系统第3部分：飞行数据交换》 《MH/T 4007-2023 民用航空空中交通服务报文格式》 《MH/T 0076-2020民用航空网络安全等级保护基本要求》 《中南空管局自动化系统使用指导材料》 《民航空管系统空中交通管制自动化备份系统使用管理规定》(MD-ATMB-2020-009) 《中南空管局自动化系统设备运维精细化指导材料》(MSATM- QSMS-TD-ZD02)","《MH/T4022-2006空中交通管制自动化系统最低安全高度告警及短期飞行冲突告警功能》 《MH/T4029.2-2024民用航空空中交通管制自动化系统第2 部分：技术要求》 《MH/T4029.3-2020民用航空空中交通管制自动化系统第3部分：飞行数据交换》 《MH/T 4007-2023 民用航空空中交通服务报文格式》 《MH/T 0076-2020民用航空网络安全等级保护基本要求》 《中南空管局自动化系统使用指导材料》 《民航空管系统空中交通管制自动化备份系统使用管理规定》(MD-ATMB-2020-009) 《中南空管局自动化系统设备运维精细化指导材料》(MSATM- QSMS-TD-ZD02)","《MH/T4022-2006空中交通管制自动化系统最低安全高度告警及短期飞行冲突告警功能》 《MH/T4029.2-2024民用航空空中交通管制自动化系统第2 部分：技术要求》 《MH/T4029.3-2020民用航空空中交通管制自动化系统第3部分：飞行数据交换》 《MH/T 4007-2023 民用航空空中交通服务报文格式》 《MH/T 0076-2020民用航空网络安全等级保护基本要求》 《中南空管局自动化系统使用指导材料》 《民航空管系统空中交通管制自动化备份系统使用管理规定》(MD-ATMB-2020-009) 《中南空管局自动化系统设备运维精细化指导材料》(MSATM- QSMS-TD-ZD02)","《MH/T4022-2006空中交通管制自动化系统最低安全高度告警及短期飞行冲突告警功能》 《MH/T4029.2-2024民用航空空中交通管制自动化系统第2 部分：技术要求》 《MH/T4029.3-2020民用航空空中交通管制自动化系统第3部分：飞行数据交换》 《MH/T 4007-2023 民用航空空中交通服务报文格式》 《MH/T 0076-2020民用航空网络安全等级保护基本要求》 《中南空管局自动化系统使用指导材料》 《民航空管系统空中交通管制自动化备份系统使用管理规定》(MD-ATMB-2020-009) 《中南空管局自动化系统设备运维精细化指导材料》(MSATM- QSMS-TD-ZD02)"],["检测仪表","名称","型号","设备号","校准有效期"],["","雷达信号分析仪","HCT8810","V212211184000001","2027-01-21"],["","数字万用表","Fluke 15B","ZNJZ-YQ001","2027-01-21"]]},{"title":"附表1 巡检前调查表","rows":[["设备基础信息","设备所属单位","设备所属单位","桂林空管站"],["","设备名称","设备名称","华泰空管自动化系统"],["","设备型号","设备型号","SkyNet-X"],["","设备版本","设备版本","V10.5.6P2"],["","设备厂家","设备厂家","华泰英翔"],["","投产日期","投产日期","2020年11月"],["","席位配置","席位配置","雷达管制席31个，计划席1个，维护席6个"],["","服务器配置","服务器配置","服务器13台"],["近一年设备硬件故障情况","1","2025年1月， 备用华泰自动化REC1A服务器硬盘故障，更换硬盘后恢复。","2025年1月， 备用华泰自动化REC1A服务器硬盘故障，更换硬盘后恢复。"],["","2","2026年2月1日，备用华泰自动化REC1B服务器出现阵列卡降级告警，重启后告警消除。","2026年2月1日，备用华泰自动化REC1B服务器出现阵列卡降级告警，重启后告警消除。"],["","3","2026年3月13日 备用华泰自动化FDP1B服务器硬盘故障，更换硬盘后恢复正常。","2026年3月13日 备用华泰自动化FDP1B服务器硬盘故障，更换硬盘后恢复正常。"],["","4","2026年3月22日 华泰自动化FDP1B服务器出现阵列卡降级告警，重启后消除。","2026年3月22日 华泰自动化FDP1B服务器出现阵列卡降级告警，重启后消除。"],["待修复PCR跟踪记录表","1","PCR_STATC_V10_5_231、技术中心PCR977：对FPL报中无DOF项的航班计划无法修改二次代码等内容。预计V10.5.6P3修复。","PCR_STATC_V10_5_231、技术中心PCR977：对FPL报中无DOF项的航班计划无法修改二次代码等内容。预计V10.5.6P3修复。"],["","2","PCR_STATC_V10_5_249、技术中心PCR1037:INHIBIT状态的航班仍触发了MSAW告警。预计V10.5.6P3修复。","PCR_STATC_V10_5_249、技术中心PCR1037:INHIBIT状态的航班仍触发了MSAW告警。预计V10.5.6P3修复。"],["近一年软件更新情况","1","2025年5月华泰自动化系统软件升级至V10.5.6P1版本。","2025年5月华泰自动化系统软件升级至V10.5.6P1版本。"],["","2","2025年9月华泰自动化系统软件升级至V10.5.6P2版本。","2025年9月华泰自动化系统软件升级至V10.5.6P2版本。"],["近半年监视异常情况（包括但不限于跳变、飘摆、丢失等）","1","无","无"],["主要设备备件 资源情况","1","HP DL580 Gen9服务器：数量3","HP DL580 Gen9服务器：数量3"],["","2","HP Z440席位工作站:数量7","HP Z440席位工作站:数量7"],["","3","核心交换机:数量2","核心交换机:数量2"],["上一次巡检发现问题的整改落实情况","首次巡检","首次巡检","首次巡检"]]}]},{"id":"perf","name":"系统性能评估数据采集","icon":"📈","group":"data","type":"perf","source":"附表2 系统性能评估数据采集表","desc":"服务器 / 席位主机 / 网络设备 CPU、内存、硬盘、端口带宽采集（阈值：CPU平均≤20%、最大≤40%）","segments":[{"title":"服务器性能数据采集","header":["设备名称","采样时间","CPU平均 占用率（%）","内存平均 占用率（%）","硬盘平均 占用率（%）","硬盘健康状态","检测结果","备注"],"rows":[["glerefd1ali","2026.3.31 15:17","1","7.2","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glerefd1bli","2026.3.31 15:17","1","6.9","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glerfdp1ali","2026.3.31 15:17","1","8.7","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glerfdp1bli","2026.3.31 15:17","1","6.5","34","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glermst1ali","2026.3.31 15:17","1","5.5","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glermst1bli","2026.3.31 15:17","1","5.4","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glerrec1ali","2026.3.31 15:17","2","39.4","37","硬盘1(600G):健康 硬盘2(600G):健康 硬盘3(1.2T):健康 硬盘4(1.2T):健康 硬盘5(1.2T):健康 硬盘6(1.2T):健康","☑正常 □异常",""],["glerrec1bli","2026.3.31 15:17","2","35.4","36","硬盘1(600G):健康 硬盘2(600G):健康 硬盘3(1.2T):健康 硬盘4(1.2T):健康 硬盘5(1.2T):健康 硬盘6(1.2T):健康","☑正常 □异常",""],["glersnm1ali","2026.3.31 15:17","1","4.4","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glersnm1bli","2026.3.31 15:17","1","4.3","32","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glertraceli","2026.3.31 15:17","1","1.3","32","硬盘1(600G):健康 硬盘2(600G):健康 硬盘3(1.2T):健康 硬盘4(1.2T):健康 硬盘5(1.2T):健康 硬盘6(1.2T):健康","☑正常 □异常",""],["glerdra1ali","2026.3.31 15:17","2","8","33","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""],["glerdra1bli","2026.3.31 15:17","1","6.1","32","硬盘1(600G):健康 硬盘2(600G):健康","☑正常 □异常",""]],"conclusion":""},{"title":"席位主机性能数据采集","header":["设备名称","采样时间","CPU平均占用率（%）","内存平均占用率（%）","硬盘平均占用率（%）","硬盘健康状态","检测结果","备注"],"rows":[["glerod001li","2026.3.31 15:17","18","9.9","34","健康","☑正常 □异常",""],["glerod002li","2026.3.31 15:17","18","9.6","35","健康","☑正常 □异常",""],["glerod003li","2026.3.31 15:17","16","9.9","23","健康","☑正常 □异常",""],["glerod004li","2026.3.31 15:17","16","9.9","34","健康","☑正常 □异常",""],["glerod005li","2026.3.31 15:17","16","10.5","35","健康","☑正常 □异常",""],["glerod006li","2026.3.31 15:17","17","9.4","34","健康","☑正常 □异常",""],["glerod007li","2026.3.31 15:17","18","9.8","34","健康","☑正常 □异常",""],["glerod008li","2026.3.31 15:17","16","10","45","健康","☑正常 □异常",""],["glerod009li","2026.3.31 15:17","16","10.8","34","健康","☑正常 □异常",""],["glerod010li","2026.3.31 15:17","16","10.9","34","健康","☑正常 □异常",""],["glerod011li","2026.3.31 15:17","17","9.5","23","健康","☑正常 □异常",""],["glerod012li","2026.3.31 15:17","17","9.6","34","健康","☑正常 □异常",""],["glertmp01li","2026.3.31 15:17","13","10.9","34","健康","☑正常 □异常",""],["glertsm01li","2026.3.31 15:17","16","9.2","34","健康","☑正常 □异常",""],["glerfdo01li","2026.3.31 15:17","5","6.1","23","健康","☑正常 □异常",""],["glersup01li","2026.3.31 15:17","13","10.8","34","健康","☑正常 □异常",""],["glertmp02li","2026.3.31 15:17","13","10.7","23","健康","☑正常 □异常",""],["glerdbm01li","2026.3.31 15:17","8","28.9","23","健康","☑正常 □异常",""],["gltmod001li","2026.3.31 15:17","17","10.8","23","健康","☑正常 □异常",""],["gltmod002li","2026.3.31 15:17","17","10.7","23","健康","☑正常 □异常",""],["gltmod003li","2026.3.31 15:17","18","9.4","34","健康","☑正常 □异常",""],["gltmod004li","2026.3.31 15:17","18","9.2","34","健康","☑正常 □异常",""],["gltmod005li","2026.3.31 15:17","18","9.6","34","健康","☑正常 □异常",""],["gltmod006li","2026.3.31 15:17","18","9.4","34","健康","☑正常 □异常",""],["gltmod007li","2026.3.31 15:17","16","10.6","34","健康","☑正常 □异常",""],["gltmod008li","2026.3.31 15:17","17","9.5","34","健康","☑正常 □异常",""],["gltmod009li","2026.3.31 15:17","16","9.9","23","健康","☑正常 □异常",""],["gltmod010li","2026.3.31 15:17","16","10.9","34","健康","☑正常 □异常",""],["gltmod011li","2026.3.31 15:17","16","9.4","23","健康","☑正常 □异常",""],["gltmod012li","2026.3.31 15:17","17","9.6","34","健康","☑正常 □异常",""],["gltmtmp01li","2026.3.31 15:17","13","10.8","34","健康","☑正常 □异常",""],["glltod001li","2026.3.31 15:17","19","10.8","34","健康","☑正常 □异常",""],["glltod002li","2026.3.31 15:17","18","11","35","健康","☑正常 □异常",""],["glltod003li","2026.3.31 15:17","17","10.8","34","健康","☑正常 □异常",""],["glltod004li","2026.3.31 15:17","16","9.8","34","健康","☑正常 □异常",""],["glltod005li","2026.3.31 15:17","13","10.9","34","健康","☑正常 □异常",""],["glltod006li","2026.3.31 15:17","13","10.9","34","健康","☑正常 □异常",""],["glertkp01li","2026.3.31 15:17","9","10.8","70","健康","☑正常 □异常",""],["glertkp02li","2026.3.31 15:17","2","9.2","70","健康","☑正常 □异常",""],["glernep01li","2026.3.31 15:17","9","17.4","57","健康","☑正常 □异常",""]],"conclusion":""},{"title":"网络设备性能数据采集","header":["设备名称","采样时间","CPU平均占用率（%）","内存平均占用率（%）","端口带宽最大占用率（%）","检测结果","备注"],"rows":[["glerlana1sw","2026.3.31 03:13","22","62","Ethernet0/0/0 2.35%","☑正常 □异常",""],["glerlanb1sw","2026.3.31 03:13","22","62","Ethernet0/0/0 2.39%","☑正常 □异常",""],["glerlans1sw","2026.3.31 03:13","21","63","Ethernet0/0/0 2.39%","☑正常 □异常",""],["glltlana1sw","2026.3.31 03:13","9","11","GE0/0/49 0.25%","☑正常 □异常",""],["glltlanb1sw","2026.3.31 03:13","8","11","GE0/0/49 0.26%","☑正常 □异常",""],["glltlans1sw","2026.3.31 03:13","8","11","XGE0/0/3 0.27%","☑正常 □异常",""],["glerlanx1sw","2026.3.31 03:13","15","11","GE0/0/28-32、34、35 0.62%","☑正常 □异常",""],["glerlany1sw","2026.3.31 03:13","17","11","GE0/0/28 0.62%","☑正常 □异常",""]],"conclusion":"系统设备性能运行正常。"}]},{"id":"radarlink","name":"系统雷达数据通信链路检查","icon":"🛰️","group":"data","type":"table","source":"附表3 系统雷达数据通信链路检查","desc":"统计周期 24 小时；链路带宽/速率/拥塞率/延时/错误包/中断","header":["通道名称","链路带宽 (kbit/s)","平均 链路速率 (kbit/s)","最大 链路速率 (kbit/s)","链路 拥塞率 (%)","数据 延时 (s)","错误 数据包","是否有数据中断","传输设备状态检查","备注"],"rows":[{"cells":["黄山口雷达 A路","38.4","10.3","15.6","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["猪练塘雷达 A路","38.4","8.4","13.2","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["王子山雷达 A路","38.4","18.8","25.8","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["长沙岐山雷达 A路","38.4","21.1","35.8","7.14","1.9","0","无","FA36、TDM监控无告警","延时较大"]},{"cells":["长沙恩瑞特雷达 A路","38.4","16.1","26.4","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["贵阳铜仁雷达 A路","38.4","14.7","25.1","0","0.3","0","无","FA36、TDM监控无告警",""]},{"cells":["贵阳磊庄雷达 A路","38.4","/","/","/","/","/","/","/","雷达维护"]},{"cells":["南宁崇左雷达 A路","38.4","8.8","14.8","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["南宁雷神雷达 A路","19.2","3.6","6","0","/","0","无","FA36、TDM监控无告警","报文未携带时间戳"]},{"cells":["黄山口雷达 B路","38.4","10","15.5","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["猪练塘雷达 B路","38.4","8.4","13.2","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["王子山雷达 B路","38.4","22.8","31.8","0.82","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["长沙岐山雷达 B路","38.4","21.1","35.6","7.08","1.9","0","无","FA36、TDM监控无告警","延时较大"]},{"cells":["长沙恩瑞特雷达 B路","38.4","16.1","26.4","0","0.5","0","无","FA36、TDM监控无告警",""]},{"cells":["贵阳铜仁雷达 B路","38.4","14.6","25.2","0","0.3","0","无","FA36、TDM监控无告警",""]},{"cells":["贵阳磊庄雷达 B路","38.4","/","/","/","/","/","/","/","雷达维护"]},{"cells":["南宁崇左雷达 B路","38.4","8.8","14.8","0","0.1","0","无","FA36、TDM监控无告警",""]},{"cells":["南宁雷神雷达 B路","19.2","3.6","6.1","0","/","0","无","FA36、TDM监控无告警","报文未携带时间戳"]},{"cells":["南宁百色雷达 B路","38.4","10","16","0","0.2","0","无","FA36、TDM监控无告警","仅接入B路信号"]},{"cells":["数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。","数据项解释： 链路拥塞率：过去24小时雷达链路实际速率超过链路带宽80%的时间占比 链路延时：雷达数据包收到的时间戳与数据包中带的时间戳之间的延迟 错误数据包：按照ASTERIX/AleniaRadar规范协议解析，凡不符合协议格式或无法正确解析的数据包，均被判定为错误数据包。 是否有数据中断：当系统接收到的最新雷达数据包的时间戳（即系统本地接收时间）与当前系统时间的差值超过20秒时，判定该路雷达数据中断。"]}],"conclusion":"长沙岐山雷达延迟比较大，拥塞率高于其他雷达，最大链路速率接近链路带宽上限，需重点关注"},{"id":"radarqual","name":"系统雷达数据包质量检查","icon":"📊","group":"data","type":"table","source":"附表4 系统雷达数据包质量检查","desc":"SAC/SIC 跳变、高度/位置跳变、Mode A/C 正常率、BDS 输出率","header":["通道名称","SAC/SIC 跳变","高度 跳变","位置 跳变","Mode A码 正常率(%)","Mode C码 正常率(%)","BDS40 输出率(%)","BDS50 输出率(%)","BDS60 输出率(%)","备注"],"rows":[{"cells":["黄山口雷达 A路","0","0","0","98.86","98.77","94.07","94.08","94.07",""]},{"cells":["猪练塘雷达 A路","0","0","0","99.86","99.92","75.69","0","0",""]},{"cells":["王子山雷达 A路","0","0","0","98.58","96.73","92.56","94.45","39.84",""]},{"cells":["长沙岐山雷达 A路","0","0","0","99.22","99.07","93.65","93.59","93.57",""]},{"cells":["长沙恩瑞特雷达 A路","0","0","0","98.98","98.72","37.48","37.71","37.9",""]},{"cells":["贵阳铜仁雷达 A路","0","0","0","97.93","97.92","90.74","45.1","30.46",""]},{"cells":["贵阳磊庄雷达 A路","/","/","/","/","/","/","/","/","雷达维护"]},{"cells":["南宁崇左雷达 A路","0","0","0","91.85","91.43","76.92","75.94","13.35",""]},{"cells":["南宁雷神雷达 A路","0","23","0","99.88","99.51","0","0","0",""]},{"cells":["黄山口雷达 B路","0","0","0","98.84","98.74","94.01","94.02","94.01",""]},{"cells":["猪练塘雷达 B路","0","0","0","99.86","99.92","75.69","0","0",""]},{"cells":["王子山雷达 B路","0","0","0","99.3","95.05","91.02","92.89","39.18",""]},{"cells":["长沙岐山雷达 B路","0","0","0","99.22","99.07","93.65","93.59","93.57",""]},{"cells":["长沙恩瑞特雷达 B路","0","0","0","98.98","98.72","37.48","37.71","37.9",""]},{"cells":["贵阳铜仁雷达 B路","0","0","0","97.93","97.92","90.74","45.1","30.46",""]},{"cells":["贵阳磊庄雷达 B路","/","/","/","/","/","/","/","/","雷达维护"]},{"cells":["南宁崇左雷达 B路","0","0","0","91.85","91.43","76.92","75.94","13.35",""]},{"cells":["南宁雷神雷达 B路","0","24","0","99.88","99.51","0","0","0",""]},{"cells":["南宁百色雷达 B路","0","0","0","100","97.6","95.04","93.8","89.45","仅接入B路信号"]},{"cells":["数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包","数据项解释： SAC/SIC跳变：根据雷达的SAC/SIC码，对每个接收数据包中的SAC/SIC字段进行比对；若数据包中的SAC/SIC与该雷达的不一致，则判定为发生SAC/SIC码跳变。 高度跳变：若某一目标在相邻两个周期内高度变化超过一定值，并且该高度变化状态持续保持一定周期，则判定该雷达出现高度跳变。 位置跳变：若某一目标在相邻两个周期内的水平位置变化距离超过一定值，并且该位置变化状态持续保持一定周期，则判定该雷达出现位置跳变。 Mode A 码正常率：接收数据包中含有A码的数据包并且A码不被标注为混淆的数据包比例 Mode C 码正常率：接收数据包中含有C码的数据包并且C码不被标注为混淆的数据包比例 BDS40/50/60输出率：接收数据包中含有BDS40/50/60的数据包比例，BDS40数据包比例应不明显低于BDS50/60数据包"]}],"conclusion":"南宁雷神雷达高度跳变较为频繁，需重点关注。"},{"id":"run","name":"系统运行状况检查","icon":"🖥️","group":"system","type":"check","source":"附表5 系统运行状况检查表","desc":"异常重启、操作系统日志、对时、软件运行","header":["序号","检查项目","检查结果","检查结果","备注"],"items":[{"no":"1","cols":["1","监控日志有无各服务器和席位的异常重新启动信息"],"result":"无异常重新启动记录","note":"无异常重新启动记录"},{"no":"2","cols":["2","操作系统日志有无异常"],"result":"服务器","note":"无异常记录"},{"no":"2","cols":["",""],"result":"席位","note":"无异常记录"},{"no":"3","cols":["3","全系统对时情况"],"result":"全系统对时偏差小于3ms，正常","note":"全系统对时偏差小于3ms，正常"},{"no":"4","cols":["4","系统软件运行情况"],"result":"全系统软件运行正常","note":"全系统软件运行正常"}],"conclusion":"系统总体运行状态正常。"},{"id":"hw","name":"系统硬件基本功能检查","icon":"🔧","group":"system","type":"check","source":"附表6 系统硬件基本功能检查表","desc":"服务器/网络设备状态、2K显示器、席位切换器、声音、时钟服务器","header":["序号","检查项目","检查结果","检查结果","备注"],"items":[{"no":"1","cols":["1","服务器状态","指示灯"],"result":"状态正常","note":""},{"no":"1","cols":["","","异常声音"],"result":"无异响","note":""},{"no":"2","cols":["2","网络设备状态","指示灯"],"result":"状态正常","note":""},{"no":"2","cols":["","","异常声音"],"result":"无异响","note":""},{"no":"3","cols":["3","2K显示器状态","无2K显示器监控，现场检查2K显示器显示正常"],"result":"无2K显示器监控，现场检查2K显示器显示正常","note":""},{"no":"4","cols":["4","席位切换器状态","正常，现场每日进行测试"],"result":"正常，现场每日进行测试","note":""},{"no":"5","cols":["5","声音测试","正常，现场每日测试"],"result":"正常，现场每日测试","note":""},{"no":"6","cols":["6","时钟服务器检查","硬件型号"],"result":"东进MTS650D","note":""},{"no":"6","cols":["","","指示灯"],"result":"状态正常","note":""},{"no":"6","cols":["","","运行时长"],"result":"无时长统计","note":""},{"no":"6","cols":["","","冗余配置"],"result":"双机冗余","note":""},{"no":"6","cols":["","","时钟源模式"],"result":"混合","note":""}],"conclusion":"系统硬件工作正常。"},{"id":"monitor","name":"系统监控功能检查","icon":"📟","group":"system","type":"check","source":"附表7 系统监控功能检查表","desc":"监控功能全面性、监控操作测试、监控日志巡查","header":["序号","检查项目","检查内容","检查结果"],"items":[{"no":"1","cols":["1","监控功能全面性检查","系统节点监控（含节点外设）"],"result":"节点监控信号正常显示","note":""},{"no":"1","cols":["","","系统网络状态监控"],"result":"系统监控信号正常显示","note":""},{"no":"1","cols":["","","系统信号接口监控"],"result":"接口监控信号正常显示","note":""},{"no":"2","cols":["2","监控操作测试检查","服务器主备切换"],"result":"操作可行，测试通过","note":""},{"no":"2","cols":["","","信号接口屏蔽/启用"],"result":"操作可行，测试通过","note":""},{"no":"2","cols":["","","系统节点关闭/启动"],"result":"操作可行，测试通过","note":""},{"no":"2","cols":["","","监控信息提示"],"result":"监控信息显示正常","note":""},{"no":"2","cols":["","","监控声音提示"],"result":"监控声音播放正常","note":""},{"no":"3","cols":["3","系统监控日志巡查","监控日志保留天数（要求大于31天）"],"result":"超过90天，符合规定","note":""},{"no":"3","cols":["","","有无异常告警"],"result":"无异常告警","note":""}],"conclusion":"系统监控状态正常。"},{"id":"survdata","name":"监视数据接入运行情况","icon":"📡","group":"system","type":"check","source":"附表8 监视数据接入运行情况检查表","desc":"雷达 / ADS-B / MLAT 数据运行情况","header":["序号","检查项目","检查结果","备注"],"items":[{"no":"1","cols":["1","雷达数据 运行情况"],"result":"1.切换A/B通道功能正常 2.雷达通道开关功能正常","note":""},{"no":"2","cols":["2","ADS-B数据 运行情况"],"result":"1.查看ADSB信号航迹，显示正常 2.切换A/B通道功能正常 3.通道开关功能正常 4.系统输入数据带宽为0.488 Mb/s，正常 5.检查处理日志，无异常","note":""},{"no":"3","cols":["3","MLAT数据 运行情况"],"result":"现场未接入MLAT数据","note":""}],"conclusion":"外部监视数据接入运行正常。"},{"id":"extsig","name":"外接信号处理服务器运行情况","icon":"🔌","group":"system","type":"check","source":"附表9 外接信号处理服务器运行情况检查表","desc":"外接信号处理、数据输出处理","header":["序号","项目内容","检查结果","备注"],"items":[{"no":"1","cols":["1","外接信号处理"],"result":"检查软件运行正常 检查各业务链路运行状态正常 检查各链路数据包收发正常","note":""},{"no":"2","cols":["2","数据输出处理"],"result":"检查软件运行正常 检查各业务链路运行状态正常 检查各链路数据包收发正常","note":""}],"conclusion":"外接信号及数据输出正常。"},{"id":"async","name":"异步接口运行情况","icon":"🔗","group":"system","type":"check","source":"附表10 异步接口运行情况检查表","desc":"pLine 协转设备、AFTN 链路、气象信息链路","header":["序号","项目内容","检查结果","备注"],"items":[{"no":"1","cols":["1","pLine协转设备"],"result":"1.检查监控显示正常 2.检查设备指示灯显示正常 3.检查现场pline定期重启记录，最近重启时间为2025年12月19日。","note":""},{"no":"2","cols":["2","AFTN链路"],"result":"1.检查监控AFTN链路收发状态正常 2.检查AFTN链路处理日志正常 3.检查监控FDX软件模块工作正常","note":""},{"no":"3","cols":["3","气象信息链路"],"result":"检查监控查看气象信息链路收发正常","note":""}],"conclusion":"异步接口运行正常。"},{"id":"splitter","name":"线路分配器状况检查","icon":"🔀","group":"system","type":"check","source":"附表11 线路分配器状况检查表","desc":"线路分配器检查步骤","header":["序号","项目内容","检查步骤","备注"],"items":[{"no":"1","cols":["1","线路分配器检查"],"result":"1. 检查监控查看线路状态正常 2. 检查线路分配器硬件指示灯正常 3. 检查日志，接收处理信号异常","note":""}],"conclusion":"线路分配器运行正常。"},{"id":"line","name":"线路资源占用情况","icon":"🧵","group":"system","type":"table","source":"附表12 线路资源占用情况检查表","desc":"业务链路接口类型、传输模式、主备配置、参数与状态","header":["业务名称","接口类型","传输模式","是否配置主备链路","参数配置","链路状态","备注"],"rows":[{"cells":["AFTN报文","串口","异步","双路（冷备份）","ZGKLAFTN","正常",""]},{"cells":["与管综系统交互","网口","UDP","双路","CAT062 233.0.0.1:8101","正常",""]},{"cells":["主备同步","网口","UDP","双路","226.1.2.2","正常",""]},{"cells":["语音同步","网口","TCP/IP","双路","192.168.5.216 192.168.6.216","正常",""]},{"cells":["与S模式系统交互","网口","UDP","单路","224.3.3.1:8101","正常",""]},{"cells":["GPS时钟","网口","UDP","双路","192.168.1.217 192.168.2.217","正常",""]}],"conclusion":"外部链路工作状态、参数正常。"},{"id":"corr","name":"系统自动相关参数一致性检查","icon":"🧭","group":"system","type":"table","source":"附表13 系统自动相关参数一致性检查","desc":"航迹与计划自动相关/去相关功能测试用例","header":["项目内容","检查功能","检查结果"],"rows":[{"cells":["计划与航迹自动相关功能","航迹和计划满足权重累加值自动相关","航迹（航班号CCD1952、地址码78086B、SSR 2441）与计划（航班号CCD1952、地址码78086B、SSR 2441）权重为3，自动相关成功 结论：该功能正常"]},{"cells":["","航迹和计划不满足权重累加值不自动相关","航迹（航班号CSC3343、地址码781BEB、SSR 0340）与计划（航班号CSC3343、地址码777BEB、SSR 空）权重为1，未自动相关 结论：该功能正常"]},{"cells":["","航迹和计划由于航路检查不通过未自动相关","航迹（航班号HXA4763）与计划（航班号HXA4763）LBN航路距离为74 km，未自动相关 结论：该功能正常"]},{"cells":["","航迹和计划由于时间检查未通过未自动相关","航迹（航班号DKH2020）与计划（航班号DKH2020）ZGKL点的时间差为120min，未自动相关 结论：该功能正常"]},{"cells":["计划与航迹自动去相关","航迹与计划未自动去相关","航迹（航班号MXD694、地址码750425、SSR 2124）原本与计划正常相关，各识别码一致，手动修改计划识别码为（航班号MXD694、地址码750425、SSR 4124）权重为2，未自动解相关 结论：该功能正常"]},{"cells":["","计划终结，航迹与计划自动去相关","航迹（航班号CES2312）与计划（航班号CES2312）正常相关，手动终结计划，自动解相关成功 结论：该功能正常"]},{"cells":["","航迹与计划自动去相关","航迹（航班号TEST002、地址码000001、SSR 3002）原本与计划正常相关，各识别码一致，手动修改航迹识别码为（航班号TEST001、地址码000002、SSR 3434）权重为0，自动解相关成功 结论：该功能正常"]}],"conclusion":""},{"id":"corrparam","name":"自动相关/去相关参数","icon":"⚙️","group":"system","type":"grouped","source":"附表13 参数检查","desc":"自动相关与自动去相关参数配置（分区、半径、权重、阈值、时间delta）","groups":[{"title":"自动相关参数检查","header":["分区","航路点半径","航路宽度","识别码权重","权重累加阈值","时间delta"],"rows":[["GLER","55KM","55NM","航班号：1 地址码：1 ASSR：1 PSSR：1","2","60min"]]},{"title":"自动去相关参数检查","header":["分区","去相关权重累加阈值","去相关权重累加阈值","达到阈值后维持相关状态的周期","达到阈值后维持相关状态的周期","去相关是否告警"],"rows":[["GLER","0","0","12","12","否"]]}]},{"id":"stca","name":"短期冲突告警（STCA）参数","icon":"⚠️","group":"alarm","type":"table","source":"附表14 两项告警参数检查、测试","desc":"STCA 告警区域、高度范围、告警间隔、前探时间","header":["告警项目","区域名称","告警区域高度","告警间隔","前探时间（秒）"],"rows":[{"cells":["短期冲突告警","CA1","0m-3050m","水平：10km 垂直：240m","70s"]},{"cells":["","CA2","0m-4250m","水平：10km 垂直：240m","70s"]},{"cells":["","CA3","4250m-6050m","水平：10km 垂直：240m","70s"]},{"cells":["","CA4","0m-7840m","水平：18km 垂直：240m","90s"]}],"conclusion":"短期冲突告警功能正常，测试情况详情参见附件《桂林华泰自动化两项告警测试》"},{"id":"msaw","name":"最低安全高度告警（MSAW）参数","icon":"⛰️","group":"alarm","type":"table","source":"附表14 两项告警参数检查、测试","desc":"MSAW 告警区域与高度、前探时间","header":["告警项目","区域名称","告警区域高度","前探时间（秒）"],"rows":[{"cells":["最低安全高度告警","MS01","590m","60s"]},{"cells":["","MS02","840m","60s"]},{"cells":["","MS03","940m","60s"]},{"cells":["","MS04","1140m","60s"]},{"cells":["","MS05","1440m","60s"]},{"cells":["","MS06","2040m","60s"]},{"cells":["","MS07","2340m","60s"]},{"cells":["","MS8A","2640m","60s"]},{"cells":["","MS8B","2640m","60s"]},{"cells":["","MS09","2340m","60s"]},{"cells":["","MS10","1740m","60s"]},{"cells":["","MS11","1440m","60s"]},{"cells":["","MS13","2040m","60s"]},{"cells":["","MS14","2340m","60s"]},{"cells":["","MS15","2440m","60s"]},{"cells":["","MS16","3040m","60s"]},{"cells":["","MS17","1640m","60s"]},{"cells":["","MS18","1740m","60s"]},{"cells":["","MS19","2340m","60s"]},{"cells":["","MS20","2040m","60s"]},{"cells":["","MSA21","2090m","60s"]},{"cells":["","MSA22","1440m","60s"]},{"cells":["","MSA23","1140m","60s"]},{"cells":["","MS24A","1440m","60s"]},{"cells":["","MS24B","1440m","60s"]},{"cells":["","MS25A","1740m","60s"]},{"cells":["","MS25B","1740m","60s"]},{"cells":["","MSA26","2040m","60s"]},{"cells":["","MSA27","2340m","60s"]},{"cells":["","MSA28","2640m","60s"]},{"cells":["","MSA29","3040m","60s"]},{"cells":["","MSA30","2040m","60s"]},{"cells":["","MSA31","2240m","60s"]},{"cells":["","MSA32","3240m","60s"]},{"cells":["","MSA33","3840m","60s"]},{"cells":["","MSA36","1150m","60s"]},{"cells":["","MSA37","450m","60s"]},{"cells":["","MSA38","450m","60s"]},{"cells":["","MSA39","233m","60s"]},{"cells":["","MSA40","234m","60s"]},{"cells":["","MSA41","450m","60s"]},{"cells":["","MSA42","760m","60s"]},{"cells":["","MSA43","1140m","60s"]}],"conclusion":"最低安全高度告警功能正常，测试情况详情参见附件《桂林华泰自动化两项告警测试》"},{"id":"otheralarm","name":"其他告警参数检查","icon":"🔔","group":"alarm","type":"table","source":"附表15 其他告警参数检查","desc":"CLAM / RAM / APM / DUPE / DAIW / CFL 保护参数","header":["告警项目","告警区域","参数配置","其他"],"rows":[{"cells":["CLAM","全区域","CLAM_CFL_CHANGE_TIME_OUT | 40 CLAM_LEVEL_FLIGHT_DELAY | 2 CLAM_LEVER_THRESHOLD | S0060 CLAM_TARCK_LEVEL_THRESHOLD | S0060",""]},{"cells":["RAM","全区域","RAM_CORRIDOR_WIDTH_FF_AREA | 20NM RAM_POINT_RADIUS_FF_AREA | 20NM RNP_RAM_CORRIDOR_WIDTH_FF_AREA | 20NM RNP_RAM_POINT_RADIUS_FF_AREA | 20NM",""]},{"cells":["APM","APM01/APM19","HEADING:5.2/185.2 ROLLOUT:0,OM/0,0M WID:400M/400M APM D:15000M/15000M DPM D:3.0M/3.OM GLIDE:3.0/3.0 LAT:7.0/7.0 GLDET:0.5/0.5",""]},{"cells":["DUPE","全区域","TFC_DUPE_THRESHOLD | 5 TFC_MAX_DUPE | 4",""]},{"cells":["DAIW","NN401/NN405/NN406/FS01/FS02/GP01/BIGVI/DAIWS/FAST/DK2/DK2B/DK3/DK5/DK6/DK8/DK8S/GZ121/GZ122/GZ123/NJ06/JTK3/XL261N/XL262N/XL263N/XL265N/XL266N/XL267N/XL268N/XL269N/XL270N/XL271N/XL272N/XL273N/XL201N/XL202N/XL203N/XL204N/XL205N/XL206N/XL207N/XL208N/XL209N/XL210N/XL211N/XL212N","DAIW_INTENSITY_THRESHOLD | 3 DAIW_LOOK_AHEAD_TIME | 60 DAIW_WARNING_TIME | 30 DAIW_RATE_THRESHOLD | 3000FTM DAIW_LEVEL_THRESHOLD | 1000FT DAIW_DISPLAY_TIME | 5",""]},{"cells":["CFL保护","全区域","SNMAP_MAX_LEVEL_OVERSHOOT | 50M",""]}],"conclusion":"参数设置正常。"},{"id":"backup","name":"系统数据备份及恢复","icon":"💾","group":"data","type":"table","source":"附表16 系统数据备份及恢复","desc":"sysref 备份、数据包备份、hosts 文件发布、离线数据恢复","header":["项目内容","检查结果"],"rows":[{"cells":["sysref 备份","1.现场备份的sysref目录时间为20250808、20250321等 2.现场使用的sysref目录时间为20250808"]},{"cells":["数据包备份","1.现场备份的OPS目录时间为20260306、20260305、20260205等 2.现场使用的OPS目录时间为20260331"]},{"cells":["hosts文件发布","检查现场所有节点的hosts文件一致"]},{"cells":["离线数据的恢复功能","离线数据恢复功能测试正常"]}],"conclusion":"现场数据备份情况正常"},{"id":"logstore","name":"服务器节点日志存储检查","icon":"🗄️","group":"data","type":"table","source":"附表17 系统服务器节点日志存储检查表","desc":"各节点配置数量、日志存储天数（要求≥31天）","header":["序号","检查项目","配置数量","日志存储天数","结论"],"rows":[{"cells":["1","MST","2","59天","符合规定"]},{"cells":["2","DRA","2","59天","符合规定"]},{"cells":["3","FDP","2","59天","符合规定"]},{"cells":["4","EFD/AGP合装","2","59天","符合规定"]},{"cells":["5","REC","2","59天","符合规定"]},{"cells":["6","TRACE","1","59天","符合规定"]},{"cells":["7","SNM","2","59天","符合规定"]}],"conclusion":"系统服务器日志存储符合要求。"},{"id":"histstore","name":"历史飞行计划/AFTN报文存储检查","icon":"📨","group":"data","type":"table","source":"附表18 历史飞行计划和AFTN报文存储检查表","desc":"存储天数（要求3个月）","header":["序号","检查项目","存储天数","结论"],"rows":[{"cells":["1","历史飞行计划","61天","不符合规定"]},{"cells":["2","AFTN报文","59天","不符合规定"]}],"conclusion":"历史飞行计划及AFTN报文存储天数均不符合要求。"},{"id":"record","name":"数据记录重演测试与记录时间检查","icon":"⏺️","group":"data","type":"table","source":"附表19 数据记录重演测试和记录时间检查表","desc":"REC1A/REC1B 磁盘占用率、记录天数、回放重演检测","header":["序号","检查项目","磁盘空间 占用率","数据记录天数","数据回放重演检测","结论","备注"],"rows":[{"cells":["1","REC1A","20%","61天","正常","符合要求",""]},{"cells":["2","REC1B","20%","61天","正常","符合要求",""]}],"conclusion":"数据记录重演及记录天数均符合要求。"},{"id":"backupcheck","name":"系统备份检查","icon":"🧰","group":"data","type":"table","source":"附表20 系统备份检查表","desc":"安装引导U盘（KEY）、自动化软件备份、系统配置数据备份","header":["序号","检查项目","检查内容","检查情况","结论","备注"],"rows":[{"cells":["1","系统安装引导U盘（KEY）","1、厂家是否提供； 2、KEY是否能正常引导安装； 3、KEY的数量是否有冗余备份","1、厂家提供5个系统安装引导U盘 2、能正常引导安装操作系统 3、有冗余备份（5个）","正常",""]},{"cells":["2","自动化软件备份","1、是否定期备份； 2、是否异地备份； 3、能否正常导入系统使用","1、正常（年维护） 正常（通过移动硬盘备份） 正常（通过回滚验证）","正常",""]},{"cells":["3","系统配置数据备份","1、备份维护周期； 2、是否有异地存储备份； 3、最近一次备份时间","1、正常（月度） 2、正常（通过移动硬盘备份） 3、最近一次备份日期2026-3-5","正常",""]}],"conclusion":"正常定期备份，文件使用专用归档目录"},{"id":"docs","name":"技术资料、手册检查","icon":"📚","group":"mgmt","type":"table","source":"附表21 技术资料、手册检查","desc":"各类手册检查结果与更新管理情况","header":["资料项目","检查结果","更新、管理情况","备注"],"rows":[{"cells":["技术手册","正常","2025年4月从V2版本升级至V10,手册为大版本升级最初版本，rev002，2022年4月",""]},{"cells":["飞行数据操作席手册","正常","2025年大版本升级提供的手册",""]},{"cells":["数据管理席操作手册","正常","2025年大版本升级提供的手册",""]},{"cells":["监控席操作手册","正常","2025年大版本升级提供的手册",""]},{"cells":["管制员席操作手册","正常","2025年大版本升级提供的手册",""]},{"cells":["系统维护手册","正常","参照QSMS手册",""]},{"cells":["系统框图","正常","存放于应知应会手册",""]},{"cells":["运行单位技术手册","正常","参照QSMS手册",""]},{"cells":["运行单位操作手册","正常","参照QSMS手册",""]},{"cells":["QSMS手册（应知应会）","异常","1、大版本更新后没有更新手册内容，还是tksup和V5,部分操作内容没更新 2、缺少BACAO显示器说明 3、显示器EIZO分辨率数值错误，手册中显示分辨率为2560*1600",""]}],"conclusion":"QSMS手册更新不及时"},{"id":"maint","name":"维护资料检查","icon":"🛠️","group":"mgmt","type":"table","source":"附表22 维护资料检查","desc":"日/周/月/季/半年/年维护项目与记录","header":["维护项目","维护内容","维护周期","维护记录","备注"],"rows":[{"cells":["日巡视","监控上检查服务器和工作站的内存、CPU、硬盘等占用情况 MMI席位工作状态 服务器工作情况（记录各服务器主备用状态） 雷达信号工作情况（记录各雷达通道主备用） ADSB、AFTN、QNH信号工作情况 服务器网络 REC数据记录 MMI网络 系统GPS时钟 PLINE工作情况 机房环境（温湿度） 与GPS时钟同步","日","正常",""]},{"cells":["周维护","无","周","无",""]},{"cells":["月维护","检查全系统对时情况 系统软硬件状态检查 录音录像抽查及回放功能检查 备份OPS离线数据及SIC/SAC等参数检查 管制席位告警声音检查","月","正常","支撑平台维护项目与手册一致。"]},{"cells":["季维护","线缆、风扇及设备清洁 用户密码更新（网络检查） 服务器主备切换（双岗交叉检查） 全系统席位软件重启 交换机状态重启 通道切换检查 系统运行状态检查（CPU、内存、磁盘占用率等）及过期数据清理","季","正常","支撑平台维护项目与手册一致。"]},{"cells":["半年维护","线缆、风扇检查及设备清洁 全系统席位软件层重启或者操作系统层重启 重启协议转换设备PLINE","半年","正常","支撑平台维护项目与手册一致，软件层重启与季维护重复，应标注清晰并完善具体重启席位。"]},{"cells":["年维护","两项告警（MSAW告警和STCA告警）功能测试 交换机、防火墙等网络设备配置备份 显示器检查 备件清点及加电测试 系统软件备份","年","正常","支撑平台维护内容与手册一致，两项告警测试无维护表单，建议增加表单。"]}],"conclusion":"建议完善维护记录表格，明确重启席位设备类别，增加两项告警测试维护表单。"},{"id":"env","name":"设备运行环境检查","icon":"🌡️","group":"mgmt","type":"table","source":"附表23 设备运行环境检查表","desc":"温湿度、接地、防雷、UPS、供电、PDU 电压、防鼠防尘、线缆等","header":["检查项目","标准值","检测值","结论","备注"],"rows":[{"cells":["机房温度","22±3℃","22℃","正常",""]},{"cells":["机房湿度","55%±10%","52%","正常",""]},{"cells":["设备接地","小于1欧姆","＜0.1欧姆","正常",""]},{"cells":["机架接地","小于4欧姆","1.8欧姆","正常",""]},{"cells":["防雷措施","室内外线路部分需有防雷器，防雷器状态良好","符合要求","正常",""]},{"cells":["机房UPS","机房提供两路UPS","符合要求","正常",""]},{"cells":["设备供电","服务器、交换机等核心设备是否双电源保障","符合要求","正常",""]},{"cells":["PDU火零电压","210-230V","221V","正常",""]},{"cells":["PDU零地电压","小于2V","0.25V","正常",""]},{"cells":["机房防鼠","电缆管道室内外通道口处有防鼠措施","符合要求","正常",""]},{"cells":["机房防尘","良好","良好","正常",""]},{"cells":["机柜风扇","运转良好","良好","正常",""]},{"cells":["线缆布局","强弱电分离、布线整齐","符合要求","正常",""]},{"cells":["线缆标记","标签完整、清楚、准确","符合要求","正常",""]}],"conclusion":"设备运行环境正常，符合要求。"},{"id":"netsec","name":"网络安全检查","icon":"🔒","group":"mgmt","type":"check","source":"附表24 网络安全检查","desc":"系统口令管理、边界防护、系统账户管理、策略有效性","header":["检查项目","检查内容","检查情况","备注"],"items":[{"no":"系统口令管理","cols":["系统口令管理","1.系统root、sysref、system等用户，监控终端、维护终端、核心交换机、防火墙等设备是否存在弱口令； 2.口令是否随意粘贴，是否有定期更新"],"result":"1、系统root、sysref、system等用户，监控终端、维护终端、核心交换机、防火墙等设备均使用华泰默认密码以及弱密码 2、操作系统口令未更新","note":""},{"no":"边界防护","cols":["边界防护","1.空闲端口是否关闭； 2.ACL访问控制是否配置； 3. 防病毒/防入侵模块是否启用（如有）； 4.病毒库、特征库是否更新；"],"result":"1、防火墙未区分管理口和业务口，http、telnet等高危服务未关闭 2、ACL策略配置正常 3、安装有入侵检测系统，具备入侵库和病毒库。","note":""},{"no":"系统账户管理","cols":["系统账户管理","1.监控终端账户是否进行分为监控账户和操作账户配置，日常监控账户无操作权限； 2.软件数据维护账户是否进行分级设置，控制人员使用范围"],"result":"能正常区分监控账户与配置账户 软件数据维护账户通过管理规范进行分级设置","note":""},{"no":"策略有效性","cols":["策略有效性","1.检查是否存在未命中策略； 2.检查是否存在any配置的策略，应不包含访问控制any到any默认全通的规则"],"result":"无未命中策略 全通策略禁止正常","note":""}],"conclusion":""},{"id":"issues","name":"问题和建议","icon":"🚩","group":"mgmt","type":"issues","source":"附表26 问题和建议","desc":"存在问题、问题类型、现场处理情况、是否解决、措施或建议","header":["序号","存在问题","问题 类型","现场处理情况","是否 已解决","措施或建议"],"items":[{"no":"1","problem":"历史飞行计划及 AFTN报文存储天数均不符合要求。","type":"整改项","onsite":"无","resolved":"否","measure":"按照《MH-T 4029.2-2024民用航空空中交通管制自动化系统第2部分:技术要求》调整数据存储天数，历史飞行计划和AFTN报文应保留3个月。"},{"no":"2","problem":"通过雷达信号质量监测分析系统进行24小时数据统计分析发现：长沙岐山雷达延迟比较大，拥塞率高于其他雷达，最大链路速率接近链路带宽上限；南宁雷神雷达高度跳变较为频繁。","type":"整改项","onsite":"无","resolved":"否","measure":"进一步检查长沙岐山雷达链路传输设备，调查雷达延迟过高的原因；在进行各项评估后，考虑增加长沙岐山雷达雷达信号带宽，优化链路配置；建议现场关注综合航迹高度，避免单路雷达质量问题影响航迹高度。"},{"no":"3","problem":"QSMS手册（应知应会）部分内容未更新且有错误内容；两项告警测试表单不规范。","type":"整改项","onsite":"无","resolved":"否","measure":"根据现场情况及时对QSMS手册（应知应会）内容进行更新、修订；完善维护记录表格，明确重启席位设备类别，按《运维精细化指导材料》完善两项告警测试表单。"},{"no":"4","problem":"系统口令管理未更新、边界防护高危服务未关闭。","type":"整改项","onsite":"无","resolved":"否","measure":"1.修改系统默认弱口令； 2.优化防火墙策略，区分管理口/业务口，关闭 HTTP、Telnet 等高危服务；"},{"no":"5","problem":"运维管理问题：案例学习为早晨交接班时间进行学习；雷达停机有检查单，但是没有执行单；落实闭环管理机制分工不明确。","type":"整改项","onsite":"无","resolved":"否","measure":"1.将案例学习调整至月度统一组织开展； 2.补充雷达停机恢复执行单，执行双人签字确认； 3.明确运维闭环管理分工与责任人，确保问题整改全流程可追溯。"}]},{"id":"summary","name":"巡检结论","icon":"✅","group":"summary","type":"conclusion","source":"附表27 结论","desc":"巡检小组总体结论","text":"巡检小组依据作业指导书，对设备进行了全面的测试和检查，内容涵盖系统性能评估、系统监视源数据源参数及数据质量检查、系统运行状况检查、系统硬件基本功能检查、系统监控功能检查、监视数据接入运行情况检查、外接信号处理服务器运行情况检查、异步接口运行情况检查、线路分配器状况检查、线路资源占用情况检查、系统自动相关参数一致性检查、两项告警及其他告警参数检查、系统服务器节点日志、历史飞行计划及AFTN报文存储检查、数据记录重演测试及记录时间检查、系统软件版本及数据版本检查、系统及系统数据备份检查、技术资料、手册及维护资料检查、设备运行环境检查以及网络安全检查，此次巡检设备总体情况良好。 本次巡检前对该设备近一年故障、更新及备件情况进行检查，并同时针对风险通告、业务通告等安全隐患治理落实情况进行现场核查，已完成相应措施检查，具体情况见附件《运维管理检查单》。 本次巡检共发现问题5个，现场解决问题0个，提出5个整改项，0个建议项，具体情况见附表26。"}];
+const STORE_KEY = 'ht_insp_v1';
+
+const store = {
+  version: 1,
+  records: [],          // 每次巡检一条记录
+  activeId: null,       // 当前正在填写的记录
+};
+
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      if(d && d.records){ Object.assign(store, d); }
+    }
+  }catch(e){ console.warn('load fail', e); }
+  if(!store.records.length){
+    store.records.push(newRecord());
+    store.activeId = store.records[0].id;
+  }
+  if(!store.activeId || !store.records.find(r=>r.id===store.activeId)){
+    store.activeId = store.records[0].id;
+  }
+}
+function saveStore(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  catch(e){ toast('保存失败：存储空间不足'); }
+}
+function uid(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function newRecord(){
+  return {
+    id: uid(),
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    submitted: false,
+    meta: { org:'', site:'', date:'', inspector:'', version:'' },
+    data: {}          // data[sectionId] = {...}
+  };
+}
+function active(){ return store.records.find(r=>r.id===store.activeId); }
+
+/* 读取/写入某节数据 */
+function secData(rec, sid){
+  if(!rec.data[sid]) rec.data[sid] = {};
+  return rec.data[sid];
+}
+
+/* ============================================================
+   工具
+   ============================================================ */
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 1900);
+}
+function fmtDate(ts){
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function todayStr(){ return fmtDate(Date.now()); }
+
+/* 检查类的"自动结果"推断（用于统计与看板） */
+function inferCheckStatus(section, item, resultText){
+  const t = (resultText||'').trim();
+  if(!t) return '';
+  const bad = /(异常|故障|错误|不符合|未配置|未启用|未关闭|存在.*(问题|漏洞|风险)|弱口令|告警|中断|失败|未更新|缺失|不一致)/;
+  const ok  = /(正常|无异常|符合|良好|通过|无异响|成功|已启用|已关闭|一致)/;
+  if(bad.test(t) && !/无异常|未发现|不存在|无故障|未见异常|无异常告警/.test(t)) return 'bad';
+  if(ok.test(t)) return 'ok';
+  return 'info';
+}
+
+/* 通用状态词 */
+const STATUS_WORDS = ['正常','异常','符合','不符合','是','否','无','有','无异常','已解决','未解决','不适用'];
+
+function statusClass(v){
+  if(!v) return '';
+  if(/^(异常|不符合|否|未解决|不适用)$/.test(v)) return 'bad';
+  if(/^(正常|符合|是|无异常|已解决)$/.test(v)) return 'ok';
+  if(/^(无)$/.test(v)) return 'mut';
+  return 'info';
+}
+
+/* ============================================================
+   全局状态
+   ============================================================ */
+let route = { page:'overview', section:null };
+let navCollapsed = false;
+
+/* ============================================================
+   分组定义（侧边栏 / 底部导航）
+   ============================================================ */
+const GROUPS = [
+  { id:'overview', name:'概览', icon:'🏠', items:[] },
+  { id:'data',     name:'数据采集与质量', icon:'📊' },
+  { id:'system',   name:'系统检查',     icon:'🖥️' },
+  { id:'alarm',    name:'告警参数',     icon:'⚠️' },
+  { id:'mgmt',     name:'运维管理',     icon:'🛡️' },
+  { id:'analysis', name:'分析与趋势',   icon:'📈' },
+  { id:'records',  name:'记录台账',     icon:'📚' },
+];
+
+/* 把 sections 映射到分组（按 schema 顺序） */
+function sectionsByGroup(){
+  const m = {};
+  SCHEMA.forEach(s=>{ (m[s.group] = m[s.group] || []).push(s); });
+  return m;
+}
+
+/* ============================================================
+   渲染：导航
+   ============================================================ */
+function renderNav(){
+  const gm = sectionsByGroup();
+  const nav = $('#sideNav');
+  let h = '';
+  // 概览
+  h += `<div class="nav-group"><a class="${route.page==='overview'?'act':''}" data-go="overview"><span class="ei">🏠</span>巡检概览</a></div>`;
+  GROUPS.forEach(g=>{
+    if(g.id==='overview') return;
+    if(g.id==='analysis'){
+      h += `<div class="nav-group"><h4>分析</h4>`;
+      h += `<a class="${route.page==='analysis'?'act':''}" data-go="analysis"><span class="ei">📈</span>同类问题与趋势</a>`;
+      h += `</div>`;
+      return;
+    }
+    if(g.id==='records'){
+      h += `<div class="nav-group"><h4>数据</h4>`;
+      h += `<a class="${route.page==='records'?'act':''}" data-go="records"><span class="ei">📚</span>巡检记录台账</a>`;
+      h += `</div>`;
+      return;
+    }
+    const list = gm[g.id] || [];
+    if(!list.length) return;
+    h += `<div class="nav-group"><h4>${g.name}</h4>`;
+    list.forEach(s=>{
+      const done = isSectionDone(active(), s.id);
+      h += `<a class="${route.page==='section'&&route.section===s.id?'act':''}" data-go="section:${s.id}">
+        <span class="ei">${s.icon||'▪'}</span>${esc(s.name)}${done?'<span class="done">✓</span>':''}</a>`;
+    });
+    h += `</div>`;
+  });
+  nav.innerHTML = h;
+
+  // 底部导航（6 项固定）
+  const tabs = [
+    {k:'overview', i:'🏠', n:'概览'},
+    {k:'section:basic', i:'📋', n:'基本信息'},
+    {k:'section:run', i:'🖥️', n:'系统检查'},
+    {k:'section:issues', i:'🚩', n:'问题建议'},
+    {k:'analysis', i:'📈', n:'分析'},
+    {k:'records', i:'📚', n:'台账'},
+  ];
+  $('#tabbar').innerHTML = tabs.map(t=>{
+    const on = route.page===t.k || (t.k.startsWith('section:') && route.page==='section' && route.section===t.k.split(':')[1]);
+    return `<button class="t ${on?'on':''}" data-go="${t.k}"><span class="ti">${t.i}</span>${t.n}</button>`;
+  }).join('');
+
+  nav.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>go(a.dataset.go));
+  $('#tabbar').querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>go(a.dataset.go));
+}
+
+function go(key){
+  if(key.startsWith('section:')){
+    route = { page:'section', section:key.split(':')[1] };
+  }else{
+    route = { page:key, section:null };
+  }
+  renderAll();
+  window.scrollTo({top:0});
+}
+
+/* 章节是否已填（有任一用户填写值） */
+function isSectionDone(rec, sid){
+  if(!rec || !rec.data[sid]) return false;
+  const d = rec.data[sid];
+  const walk = (o)=>{
+    for(const k in o){
+      const v = o[k];
+      if(v && typeof v === 'object'){ if(walk(v)) return true; }
+      else if(String(v||'').trim() !== '') return true;
+    }
+    return false;
+  };
+  return walk(d);
+}
+
+/* ============================================================
+   渲染主入口
+   ============================================================ */
+function renderAll(){
+  const rec = active();
+  renderNav();
+  const v = $('#view');
+  if(route.page==='overview')      { $('#pageTitle').textContent='巡检概览'; v.innerHTML = renderOverview(rec); }
+  else if(route.page==='analysis') { $('#pageTitle').textContent='同类问题与趋势分析'; v.innerHTML = renderAnalysis(rec); }
+  else if(route.page==='records')  { $('#pageTitle').textContent='巡检记录台账'; v.innerHTML = renderRecords(); }
+  else if(route.page==='section'){
+    const s = SCHEMA.find(x=>x.id===route.section);
+    $('#pageTitle').textContent = s.name;
+    v.innerHTML = renderSection(rec, s);
+  }
+  bindDynamic(v);
+  growAllTextareas(v);
+  v.querySelectorAll('textarea').forEach(t=>t.addEventListener('input', ()=>autoGrow(t)));
+}
+
+/* ============================================================
+   概览页
+   ============================================================ */
+function recordStats(rec){
+  let total=0, filled=0, bad=0, ok=0, no=0;
+  SCHEMA.forEach(s=>{
+    if(s.type==='check'){
+      s.items.forEach((it,ix)=>{
+        total++;
+        const v = ((rec.data[s.id]||{}).items||{})[ix] || {};
+        const r = v.result||'';
+        if(r) filled++;
+        if(r==='异常') bad++; else if(r==='正常') ok++; else if(r==='不适用') no++;
+      });
+    }else if(s.type==='issues'){
+      (s.items||[]).forEach((it,ix)=>{
+        total++;
+        const v = ((rec.data[s.id]||{}).issues||{})[ix] || {};
+        if((v.resolved||'') !== '') filled++;
+      });
+    }
+  });
+  const done = SCHEMA.filter(s=>isSectionDone(rec, s.id)).length;
+  return { total, filled, bad, ok, no, done, sections: SCHEMA.length };
+}
+
+function renderOverview(rec){
+  const st = recordStats(rec);
+  const pct = Math.round(st.done / st.sections * 100);
+  const issuesRec = (rec.data.issues||{}).issues || {};
+  const unresolved = Object.values(issuesRec).filter(x=>x && x.resolved==='否').length;
+  const recs = store.records;
+  const hist = recs.filter(r=>r.submitted).length;
+
+  const statusOf = (id)=>{
+    const s = SCHEMA.find(x=>x.id===id);
+    const r = (rec.data[id]||{});
+    const v = (r.status||'');
+    return v;
+  };
+
+  let html = `
+  <div class="hint"><span>💡</span><span>平板/手机打开本页即可填入。数据保存在本机浏览器（localStorage），<b>换设备或清缓存前请到「记录台账」导出备份</b>。</span></div>
+
+  <div class="kpi">
+    <div class="k ${pct>=80?'ok':(pct>0?'info':'')}">
+      <div class="v">${pct}%</div>
+      <div class="l">本次巡检完成度</div>
+      <div class="d">${st.done} / ${st.sections} 个分节已填</div>
+      <div class="bar ${pct>=80?'ok':''}"><i style="width:${pct}%"></i></div>
+    </div>
+    <div class="k ${st.bad?'bad':'ok'}">
+      <div class="v">${st.bad}</div>
+      <div class="l">异常项（检查类）</div>
+      <div class="d">正常 ${st.ok} · 不适用 ${st.no}</div>
+    </div>
+    <div class="k ${unresolved?'warn':''}">
+      <div class="v">${unresolved}</div>
+      <div class="l">未解决问题</div>
+      <div class="d">共 ${Object.keys(issuesRec).length} 条问题记录</div>
+    </div>
+    <div class="k info">
+      <div class="v">${recs.length}</div>
+      <div class="l">巡检记录</div>
+      <div class="d">已提交 ${hist} 条 · 草稿 ${recs.length-hist} 条</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>巡检基本信息</h3>
+    <div class="grid2">
+      <div class="field"><label>设备所属单位</label>
+        <input class="inp" data-meta="org" placeholder="如：桂林空管站" value="${esc(rec.meta.org)}"></div>
+      <div class="field"><label>巡检地点</label>
+        <input class="inp" data-meta="site" placeholder="如：桂林空管站航管楼" value="${esc(rec.meta.site)}"></div>
+      <div class="field"><label>巡检日期</label>
+        <input class="inp" type="date" data-meta="date" value="${esc(rec.meta.date||todayStr())}"></div>
+      <div class="field"><label>巡检人</label>
+        <input class="inp" data-meta="inspector" placeholder="姓名" value="${esc(rec.meta.inspector)}"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>分节进度</h3>
+    <div class="tbl-wrap" style="border:none">
+      <table class="tbl" style="min-width:0">
+        <thead><tr><th>分节</th><th style="width:78px">状态</th><th style="width:60px"></th></tr></thead>
+        <tbody>
+  `;
+  SCHEMA.forEach(s=>{
+    const done = isSectionDone(rec, s.id);
+    let stat = '';
+    if(s.type==='check'){
+      const items = (rec.data[s.id]||{}).items||{};
+      const bad = Object.values(items).filter(x=>x&&x.result==='异常').length;
+      if(bad) stat = `<span class="badge bad">异常 ${bad}</span>`;
+      else if(done) stat = `<span class="badge ok">已填</span>`;
+      else stat = `<span class="badge mut">未填</span>`;
+    }else if(s.type==='issues'){
+      const it = (rec.data[s.id]||{}).issues||{};
+      const n = Object.values(it).filter(x=>x&&(x.problem||x.type)).length;
+      stat = n? `<span class="badge warn">${n} 项</span>` : `<span class="badge mut">未填</span>`;
+    }else{
+      stat = done? `<span class="badge ok">已填</span>` : `<span class="badge mut">未填</span>`;
+    }
+    html += `<tr><td><b>${s.icon||''} ${esc(s.name)}</b><div class="sub">${esc(s.source||'')}</div></td>
+      <td>${stat}</td>
+      <td><button class="btn sm ghost" data-open="${s.id}">进入</button></td></tr>`;
+  });
+  html += `</tbody></table></div></div>
+
+  <div class="card">
+    <h3>快速填写</h3>
+    <div class="toolbar">
+      <button class="btn pri" data-open="basic">📋 基本信息</button>
+      <button class="btn" data-open="perf">📈 性能采集</button>
+      <button class="btn" data-open="radarlink">🛰️ 雷达链路</button>
+      <button class="btn" data-open="run">🖥️ 系统检查</button>
+      <button class="btn" data-open="issues">🚩 问题建议</button>
+    </div>
+  </div>
+  `;
+
+  setTimeout(()=>{
+    document.querySelectorAll('[data-open]').forEach(b=>{
+      b.onclick = ()=>go('section:'+b.dataset.open);
+    });
+    document.querySelectorAll('[data-meta]').forEach(inp=>{
+      inp.oninput = ()=>{ active().meta[inp.dataset.meta] = inp.value; active().updatedAt = Date.now(); };
+      inp.onchange = ()=>{ saveStore(); };
+    });
+  }, 0);
+  return html;
+}
+
+/* ============================================================
+   通用：分节渲染
+   ============================================================ */
+function sectionHeader(s){
+  return `<div class="card" style="padding:12px 14px">
+    <div style="display:flex;gap:10px;align-items:flex-start">
+      <div style="font-size:22px">${s.icon||'▪'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700">${esc(s.name)}</div>
+        <div class="sub">${esc(s.source||'')}${s.desc?' · '+esc(s.desc):''}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderSection(rec, s){
+  let body = '';
+  if(s.type==='kv')        body = renderKV(rec, s);
+  else if(s.type==='perf') body = renderPerf(rec, s);
+  else if(s.type==='check')body = renderCheck(rec, s);
+  else if(s.type==='table')body = renderTable(rec, s);
+  else if(s.type==='grouped') body = renderGrouped(rec, s);
+  else if(s.type==='issues') body = renderIssues(rec, s);
+  else if(s.type==='conclusion') body = renderConclusion(rec, s);
+  return sectionHeader(s) + body;
+}
+
+/* ---------- kv（基本信息） ---------- */
+function renderKV(rec, s){
+  let html = '';
+  const d = secData(rec, s.id);
+  s.blocks.forEach((b, bi)=>{
+    html += `<div class="card"><h3>${esc(b.title)}</h3><div class="tbl-wrap" style="border:none"><table class="kv-table">`;
+    b.rows.forEach((row, ri)=>{
+      // 检测组标题：整行同值（合并）
+      const uniq = [...new Set(row)].filter(x=>x);
+      if(uniq.length===1 && row.length>1){
+        html += `<tr class="grp"><td colspan="2">${esc(uniq[0])}</td></tr>`;
+        return;
+      }
+      // 取"标签-值"对：标签为第2列（索引1），值为第3列（索引2）
+      const label = row[1]!==undefined ? row[1] : row[0];
+      const val   = row[2]!==undefined ? row[2] : '';
+      const key = `${bi}_${ri}`;
+      html += `<tr><td>${esc(label)}</td>
+        <td><input class="inp" style="min-height:38px;padding:7px 9px;border:1px solid var(--line2);border-radius:8px;width:100%"
+          data-kv="${key}" value="${esc(d[key]||'')}" placeholder="可填写"></td></tr>`;
+    });
+    html += `</table></div></div>`;
+  });
+  html += `<div class="toolbar"><div class="sp"></div><button class="btn sm" data-copybasic>把上述内容填入并保存</button></div>`;
+  return html;
+}
+
+/* ---------- perf（性能采集，三分段） ---------- */
+function renderPerf(rec, s){
+  const d = secData(rec, s.id);
+  if(!d.rows) d.rows = {}; // 首次进入时用报告参考值作为初始模板，便于对照录入
+  let html = `<div class="hint"><span>📈</span><span>阈值：<b>CPU 平均占用率 ≤ 20%</b>，最大 ≤ 40%；内存/硬盘合理区间。数据可直接在表格里逐格填写，也可用「批量导入」粘贴文本。</span></div>`;
+  s.segments.forEach((seg, si)=>{
+    const rows = d.rows[si] || seg.rows.map(()=>seg.header.map(()=> ''));
+    d.rows[si] = rows;
+    html += `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0;flex:1">${esc(seg.title)} <span class="sub">（${seg.rows.length} 台）</span></h3>
+        <button class="btn sm ghost" data-addrow="${si}">＋ 加行</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr>${seg.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>`;
+    rows.forEach((r, ri)=>{
+      html += `<tr data-seg="${si}" data-row="${ri}">` + seg.header.map((h, ci)=>{
+        const isNum = ci>=2 && ci<=4;
+        const val = r[ci]||'';
+        const wide = ci===0;
+        const narrow = ci===1;
+        // 检测结果列：转成下拉
+        if(/检测结果/.test(h)){
+          const opts = ['','正常','异常'].map(o=>`<option value="${o}" ${val===o?'selected':''}>${o||'—'}</option>`).join('');
+          return `<td><select data-cell="${si}:${ri}:${ci}">${opts}</select></td>`;
+        }
+        return `<td class="${isNum?'num':''}"><input data-cell="${si}:${ri}:${ci}" value="${esc(val)}" ${isNum?'inputmode="decimal"':''} style="${wide?'min-width:118px':narrow?'min-width:132px':''}"></td>`;
+      }).join('') + `</tr>`;
+    });
+    html += `</tbody></table></div>`;
+    if(seg.conclusion) html += `<div class="concl"><span class="ci">✅</span><div>${esc(seg.conclusion)}</div></div>`;
+    html += `</div>`;
+  });
+  return html;
+}
+
+/* ---------- check（检查类） ---------- */
+function renderCheck(rec, s){
+  const d = secData(rec, s.id);
+  if(!d.items) d.items = {};
+  let html = `<div class="hint"><span>📝</span><span>逐项选择检查结果，可补充备注或异常说明。标红为异常项。</span></div>`;
+  s.items.forEach((it, ix)=>{
+    const v = d.items[ix] || (d.items[ix] = {});
+    const res = v.result || '';
+    const cls = res==='异常'?' bad':(res==='正常'?' ok':'');
+    const label = it.cols.filter(x=>x && !/^\d+$/.test(x)).join(' / ') || (it.result ? '检查结果' : (it.note||'检查项'));
+    const subNo = (it.cols[0] && /^\d+$/.test(it.cols[0])) ? it.cols[0] : (it.no||'');
+    html += `<div class="ck-item${cls}" data-ck="${ix}">
+      <div class="ck-h">
+        ${subNo?`<span class="no">${esc(subNo)}</span>`:''}
+        <span class="tx">${esc(label)}</span>
+      </div>
+      <div class="ck-res">
+        ${['正常','异常','不适用'].map(o=>{
+          const c = o==='异常'?'bad':(o==='正常'?'ok':'na');
+          return `<button class="chip ${res===o?'on '+c:''}" data-setck="${ix}" data-val="${o}">${o==='正常'?'✓ ':o==='异常'?'✗ ':''}${o}</button>`;
+        }).join('')}
+      </div>
+      <div class="note"><textarea data-note="${ix}" placeholder="备注 / 检查情况说明（可选）">${esc(v.note||'')}</textarea></div>
+      ${it.result?`<details class="orig"><summary>参考原文</summary><div class="oc">${esc(it.result)}</div></details>`:''}
+    </div>`;
+  });
+  if(s.conclusion) html += `<div class="concl"><span class="ci">📌</span><div>${esc(s.conclusion)}</div></div>`;
+  return html;
+}
+
+/* ---------- table（普通表） ---------- */
+function renderTable(rec, s){
+  const d = secData(rec, s.id);
+  const key = 'rows';
+  if(!d[key]) d[key] = s.rows.map(()=>s.header.map(()=>'')); // 清空参考数据，初始为空
+  let html = `<div class="hint"><span>✏️</span><span>表格可直接在平板上逐格编辑；横向滑动查看更多列。</span></div>`;
+  html += `<div class="card" style="padding:10px"><div class="tbl-wrap"><table class="tbl">
+    <thead><tr>${s.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
+  d[key].forEach((r, ri)=>{
+    const hl = s.group==='alarm' && r.some(c=>/^\d/.test(c) && parseFloat(c)>60);
+    html += `<tr class="${hl?'hl':''}">` + s.header.map((h, ci)=>{
+      const val = r[ci]||'';
+      // 明显是状态/结论的选择列
+      if(/^(结论|检查结果|链路状态|是否.*|检测结果)$/.test(h)){
+        const opts = ['', '正常','异常','符合规定','不符合规定','符合要求','不符合要求'].map(o=>`<option value="${o}" ${val===o?'selected':''}>${o||'—'}</option>`).join('');
+        return `<td><select data-tcell="${ri}:${ci}">${opts}</select></td>`;
+      }
+      return `<td><input data-tcell="${ri}:${ci}" value="${esc(val)}"></td>`;
+    }).join('') + `</tr>`;
+  });
+  html += `</tbody></table></div></div>`;
+  if(s.conclusion) html += `<div class="concl"><span class="ci">📌</span><div>${esc(s.conclusion)}</div></div>`;
+  return html;
+}
+
+/* ---------- grouped（自动相关/去相关参数） ---------- */
+function renderGrouped(rec, s){
+  const d = secData(rec, s.id);
+  if(!d.groups) d.groups = {};
+  let html = '';
+  s.groups.forEach((g, gi)=>{
+    if(!d.groups[gi]) d.groups[gi] = g.rows.map(()=>g.header.map(()=>''));
+    html += `<div class="card"><h3>${esc(g.title)}</h3><div class="tbl-wrap"><table class="tbl">
+      <thead><tr>${g.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
+    d.groups[gi].forEach((r, ri)=>{
+      html += `<tr>` + g.header.map((h, ci)=>`<td><input data-gcell="${gi}:${ri}:${ci}" value="${esc(r[ci]||'')}"></td>`).join('') + `</tr>`;
+    });
+    html += `</tbody></table></div></div>`;
+  });
+  return html;
+}
+
+/* ---------- issues（问题和建议） ---------- */
+function renderIssues(rec, s){
+  const d = secData(rec, s.id);
+  if(!d.issues) d.issues = {};
+  const n = Math.max(s.items.length, Object.keys(d.issues).length);
+  let html = `<div class="hint"><span>🚩</span><span>记录本次发现的问题、处理情况与建议。可增删行。</span></div>`;
+  html += `<div class="card" style="padding:10px"><div class="tbl-wrap"><table class="tbl" style="min-width:820px">
+    <thead><tr><th style="width:44px">序号</th><th style="min-width:170px">存在问题</th><th style="width:96px">问题类型</th>
+      <th style="min-width:140px">现场处理情况</th><th style="width:82px">是否已解决</th><th style="min-width:170px">措施或建议</th></tr></thead><tbody>`;
+  for(let i=0;i<n;i++){
+    const it = s.items[i] || {};
+    if(!d.issues[i] || Object.keys(d.issues[i]).length===0){
+      d.issues[i] = {no:it.no||String(i+1), problem:'', type:'', onsite:'', resolved:'', measure:''};
+    }
+    const v = d.issues[i];
+    html += `<tr>
+      <td><input value="${esc(v.no||it.no||(i+1))}" data-isc="${i}:no" style="min-width:0"></td>
+      <td><textarea data-isc="${i}:problem" style="width:100%;min-width:170px;min-height:74px">${esc(v.problem||'')}</textarea></td>
+      <td><select data-isc="${i}:type">${['','整改项','建议项'].map(o=>`<option ${((v.type)===o)?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><textarea data-isc="${i}:onsite" style="width:100%;min-width:140px;min-height:74px">${esc(v.onsite||'')}</textarea></td>
+      <td><select data-isc="${i}:resolved">${['','否','是'].map(o=>`<option ${((v.resolved)===o)?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td><textarea data-isc="${i}:measure" style="width:100%;min-width:170px;min-height:74px">${esc(v.measure||'')}</textarea></td>
+    </tr>`;
+  }
+  html += `</tbody></table></div>
+    <div class="toolbar" style="margin-top:10px"><button class="btn sm ghost" data-addissue>＋ 添加问题</button></div></div>`;
+  return html;
+}
+
+/* ---------- conclusion（巡检结论） ---------- */
+function renderConclusion(rec, s){
+  const d = secData(rec, s.id);
+  return `<div class="card"><h3>${esc(s.name)}</h3>
+    <div class="concl" style="margin-top:0"><span class="ci">📄</span><div>${esc(s.text)}</div></div>
+    <div class="field" style="margin-top:14px"><label>本次巡检补充结论（可编辑）</label>
+      <textarea class="inp" data-concl placeholder="可在此填写本系统的巡检总结论">${esc(d.text||'')}</textarea>
+    </div></div>`;
+}
+
+/* ============================================================
+   动态事件绑定
+   ============================================================ */
+function bindDynamic(root){
+  // kv
+  root.querySelectorAll('[data-kv]').forEach(inp=>{
+    inp.oninput = ()=>{ const s=currentSection(); secData(active(),s.id)[inp.dataset.kv]=inp.value; active().updatedAt=Date.now(); };
+    inp.onchange = saveStore;
+  });
+  const cb = root.querySelector('[data-copybasic]');
+  if(cb) cb.onclick = ()=>{ saveStore(); toast('已保存基本信息'); };
+
+  // perf
+  root.querySelectorAll('[data-cell]').forEach(el=>{
+    const [si,ri,ci] = el.dataset.cell.split(':').map(Number);
+    const setter = ()=>{
+      const s=currentSection(); const d=secData(active(),s.id);
+      d.rows[si][ri][ci] = el.value;
+      active().updatedAt = Date.now();
+    };
+    el.oninput = setter;
+    el.onchange = ()=>{ setter(); saveStore(); };
+  });
+  root.querySelectorAll('[data-addrow]').forEach(b=>b.onclick=()=>{
+    const si = Number(b.dataset.addrow);
+    const s=currentSection(); const d=secData(active(),s.id);
+    const seg = s.segments[si];
+    d.rows[si].push(seg.header.map(()=> ''));
+    saveStore(); renderAll();
+  });
+
+  // check chips
+  root.querySelectorAll('[data-setck]').forEach(btn=>btn.onclick=()=>{
+    const ix = Number(btn.dataset.setck), val = btn.dataset.val;
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.items[ix]) d.items[ix]={};
+    d.items[ix].result = (d.items[ix].result===val)? '' : val;
+    active().updatedAt = Date.now();
+    saveStore(); renderAll();
+  });
+  root.querySelectorAll('[data-note]').forEach(el=>{
+    el.oninput = ()=>{ const s=currentSection(); const d=secData(active(),s.id); const ix=Number(el.dataset.note);
+      if(!d.items[ix]) d.items[ix]={}; d.items[ix].note=el.value; };
+    el.onchange = saveStore;
+  });
+
+  // table cells
+  root.querySelectorAll('[data-tcell]').forEach(el=>{
+    const [ri,ci] = el.dataset.tcell.split(':').map(Number);
+    const setter = ()=>{ const s=currentSection(); const d=secData(active(),s.id); d.rows[ri][ci]=el.value; };
+    el.oninput = setter;
+    el.onchange = ()=>{ setter(); saveStore(); };
+  });
+
+  // grouped cells
+  root.querySelectorAll('[data-gcell]').forEach(el=>{
+    const [gi,ri,ci] = el.dataset.gcell.split(':').map(Number);
+    const setter = ()=>{ const s=currentSection(); const d=secData(active(),s.id); d.groups[gi][ri][ci]=el.value; };
+    el.oninput = setter;
+    el.onchange = ()=>{ setter(); saveStore(); };
+  });
+
+  // issue cells
+  root.querySelectorAll('[data-isc]').forEach(el=>{
+    const [i,f] = el.dataset.isc.split(':');
+    const setter = ()=>{ const s=currentSection(); const d=secData(active(),s.id);
+      if(!d.issues[i]) d.issues[i]={}; d.issues[i][f]=el.value; };
+    el.oninput = setter;
+    el.onchange = ()=>{ setter(); saveStore(); };
+  });
+  const addIssue = root.querySelector('[data-addissue]');
+  if(addIssue) addIssue.onclick = ()=>{
+    const s=currentSection(); const d=secData(active(),s.id);
+    const n = Object.keys(d.issues).length;
+    d.issues[n] = {}; saveStore(); renderAll();
+  };
+
+  // conclusion
+  root.querySelectorAll('[data-concl]').forEach(el=>{
+    el.oninput = ()=>{ secData(active(),'summary').text = el.value; };
+    el.onchange = saveStore;
+  });
+
+  // records
+  root.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{
+    const act=b.dataset.act;
+    if(act==='new'){ const r=newRecord(); store.records.unshift(r); store.activeId=r.id; saveStore(); go('overview'); }
+    else if(act==='open'){ store.activeId=b.dataset.id; saveStore(); go('overview'); }
+    else if(act==='export'){ exportJSON(); }
+    else if(act==='exportcsv'){ exportCSV(); }
+    else if(act==='import'){ importJSON(); }
+    else if(act==='del'){ if(confirm('确认删除该记录？')){ store.records=store.records.filter(r=>r.id!==b.dataset.id); if(!store.records.length) store.records.push(newRecord()); store.activeId=store.records[0].id; saveStore(); renderAll(); } }
+    else if(act==='print'){ window.print(); }
+  });
+}
+
+function autoGrow(el){
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight + 2, 400) + 'px';
+}
+function growAllTextareas(root){
+  root.querySelectorAll('textarea').forEach(t=>{ autoGrow(t); });
+}
+
+function currentSection(){ return SCHEMA.find(x=>x.id===route.section); }
+
+/* ============================================================
+   记录台账
+   ============================================================ */
+function renderRecords(){
+  const recs = store.records.slice().sort((a,b)=>b.updatedAt-a.updatedAt);
+  let html = `<div class="hint"><span>📚</span><span>每条记录 = 一个现场巡检。可切换编辑、导出备份（JSON/CSV）、导入恢复。数据只存在本机，建议定期导出留档。</span></div>`;
+  html += `<div class="toolbar">
+    <button class="btn pri" data-act="new">＋ 新建巡检记录</button>
+    <div class="sp"></div>
+    <button class="btn sm" data-act="export">⬇ 导出全部（JSON）</button>
+    <button class="btn sm" data-act="import">⬆ 导入 JSON</button>
+  </div>`;
+  html += `<div class="card" style="padding:8px"><div class="tbl-wrap" style="border:none"><table class="tbl" style="min-width:0">
+    <thead><tr><th>单位/地点</th><th style="width:96px">日期</th><th style="width:74px">状态</th><th style="width:56px">完成</th><th style="width:120px"></th></tr></thead><tbody>`;
+  recs.forEach(r=>{
+    const st = recordStats(r);
+    const pct = Math.round(st.done/st.sections*100);
+    const on = r.id===store.activeId;
+    html += `<tr ${on?'style="background:#f0f7ff"':''}>
+      <td><b>${esc(r.meta.org||'未填写单位')}</b><div class="sub">${esc(r.meta.site||'')}</div></td>
+      <td>${esc(r.meta.date||fmtDate(r.createdAt))}</td>
+      <td>${r.submitted?'<span class="badge ok">已提交</span>':'<span class="badge mut">草稿</span>'}</td>
+      <td>${pct}%</td>
+      <td style="white-space:nowrap">
+        <button class="btn sm ghost" data-act="open" data-id="${r.id}">${on?'当前':'打开'}</button>
+        <button class="btn sm danger" data-act="del" data-id="${r.id}">删</button></td></tr>`;
+  });
+  html += `</tbody></table></div></div>`;
+  return html;
+}
+
+/* ============================================================
+   分析：同类问题与趋势
+   ============================================================ */
+// 从一条记录中抽取"问题项"（检查异常 + 问题表）
+function extractFacts(rec){
+  const facts = [];
+  SCHEMA.forEach(s=>{
+    if(s.type==='check'){
+      const items = (rec.data[s.id]||{}).items||{};
+      s.items.forEach((it,ix)=>{
+        const v = items[ix];
+        if(v && v.result==='异常'){
+          const label = it.cols.filter(x=>x&&!/^\d+$/.test(x)).join(' / ');
+          facts.push({sec:s.id, secName:s.name, label, note:v.note||'', kind:'异常项'});
+        }
+      });
+    }
+    if(s.type==='issues'){
+      const it = (rec.data[s.id]||{}).issues||{};
+      Object.keys(it).forEach(k=>{
+        const v = it[k];
+        if(v && (v.problem||'').trim()){
+          facts.push({sec:'issues', secName:'问题和建议', label:v.problem.trim(), note:(v.measure||'').trim(),
+            kind:v.type||'问题', resolved:v.resolved||''});
+        }
+      });
+    }
+  });
+  return facts;
+}
+
+// 关键词归档（用于"类似问题"聚合）
+const ARCHIVE_RULES = [
+  {id:'storage',  name:'存储天数不足',       re:/存储|保留.*天|日志.*天|AFTN.*报文|历史.*计划.*存储/},
+  {id:'radarlink',name:'雷达链路质量',       re:/雷达.*(延迟|延时|拥塞|带宽|跳变|速率)|链路.*拥塞/},
+  {id:'weakpwd',  name:'口令/弱口令',        re:/口令|弱口令|默认密码|密码.*未/},
+  {id:'firewall', name:'防火墙/端口/ACL',    re:/防火墙|高危服务|空闲端口|ACL|telnet|http/},
+  {id:'manual',   name:'手册/资料更新',      re:/手册|QSMS|资料|文档.*更新/},
+  {id:'env',      name:'机房环境/接地',      re:/机柜|接地|防雷|温湿度|线缆.*标签|标签.*线缆/},
+  {id:'backup',   name:'备份/恢复',          re:/备份|恢复|dmp/},
+  {id:'log',      name:'日志存储',           re:/日志.*存储|日志.*保留|日志.*天/},
+  {id:'load',     name:'性能负载偏高',       re:/CPU.*(高|超限)|内存.*(高|超限)|占用率/},
+  {id:'alarm',    name:'告警功能',           re:/告警|STCA|MSAW|冲突/},
+  {id:'oslog',    name:'操作系统/监控日志异常', re:/操作系统日志|监控日志|异常重启|重新启动|日志.*异常/},
+  {id:'cert',     name:'证照/许可/资质',      re:/证照|许可|资质/},
+  {id:'switch',   name:'交换机/端口配置',    re:/交换机|端口|自协商|带宽.*10M|固件版本/},
+];
+function classify(text){
+  for(const r of ARCHIVE_RULES){ if(r.re.test(text)) return r; }
+  return null;
+}
+
+function allFacts(){
+  const out = [];
+  store.records.filter(r=>r.submitted).forEach(r=>{
+    extractFacts(r).forEach(f=>{
+      out.push({...f, rec:r, recId:r.id, org:r.meta.org||'未填写单位', date:r.meta.date||fmtDate(r.createdAt)});
+    });
+  });
+  return out;
+}
+
+function renderAnalysis(){
+  const submitted = store.records.filter(r=>r.submitted);
+  const facts = allFacts();
+
+  // 归档
+  const arch = {};
+  facts.forEach(f=>{
+    const c = classify(f.label + ' ' + f.note) || {id:'other', name:'其他'};
+    (arch[c.id] = arch[c.id] || {name:c.name, items:[], labels:{}, orgs:{}});
+    arch[c.id].items.push(f);
+  });
+
+  const ranked = Object.values(arch).sort((a,b)=>b.items.length-a.items.length);
+
+  // 按单位统计
+  const byOrg = {};
+  facts.forEach(f=>{
+    const o = f.org;
+    byOrg[o] = byOrg[o] || {total:0, items:[]};
+    byOrg[o].total++; byOrg[o].items.push(f);
+  });
+
+  let html = '';
+  if(!submitted.length){
+    html += `<div class="card"><div class="empty"><span class="e">📈</span>
+      <b>还没有已提交的巡检记录</b><br>
+      在「巡检概览」或「记录台账」新建并填写后，<b>点击右上角「完成本次巡检」</b>，这里就会生成：<br>
+      · 各系统 <b>类似问题归档排行</b><br>· 各单位 <b>需要重点关注的问题</b><br>· 多次巡检的 <b>同类问题趋势</b>。
+      <div style="margin-top:14px"><button class="btn pri" data-goto="overview">去填写巡检</button></div>
+    </div></div>`;
+    setTimeout(()=>{ const b=document.querySelector('[data-goto]'); if(b) b.onclick=()=>go('overview'); },0);
+    return html;
+  }
+
+  // KPI
+  const badFacts = facts.filter(f=>f.kind==='异常项').length;
+  const issueFacts = facts.filter(f=>f.sec==='issues');
+  html += `<div class="kpi">
+    <div class="k bad"><div class="v">${facts.length}</div><div class="l">问题/异常 总数</div><div class="d">来自 ${submitted.length} 条已提交巡检</div></div>
+    <div class="k warn"><div class="v">${issueFacts.filter(x=>x.resolved==='否').length}</div><div class="l">未解决</div><div class="d">问题表记录</div></div>
+    <div class="k info"><div class="v">${ranked.length}</div><div class="l">问题类别</div><div class="d">自动归档</div></div>
+    <div class="k"><div class="v">${Object.keys(byOrg).length}</div><div class="l">涉及单位</div><div class="d"></div></div>
+  </div>`;
+
+  // 归档排行
+  html += `<div class="card"><h3>类似问题归档排行</h3><div class="sub" style="margin-bottom:12px">按问题关键词自动归类，看哪些类型最常出现、最需要关注</div><div class="rank">`;
+  ranked.forEach((a, i)=>{
+    const orgs = [...new Set(a.items.map(x=>x.org))];
+    html += `<div class="r">
+      <div class="n">${i+1}</div>
+      <div class="b">
+        <div class="t">${esc(a.name)} <span class="badge bad" style="margin-left:4px">${a.items.length} 次</span></div>
+        <div class="s">涉及单位：${orgs.map(o=>esc(o)).join('、')}</div>
+        <div class="bar bad"><i style="width:${Math.round(a.items.length/ranked[0].items.length*100)}%"></i></div>
+      </div>
+    </div>`;
+  });
+  html += `</div></div>`;
+
+  // 各单位重点关注
+  html += `<div class="card"><h3>各地需要重点关注的问题</h3>`;
+  Object.entries(byOrg).sort((a,b)=>b[1].total-a[1].total).forEach(([org, o])=>{
+    html += `<div style="margin-bottom:14px">
+      <div style="font-weight:700;margin-bottom:6px">🏢 ${esc(org)} <span class="badge mut">${o.total} 项</span></div>`;
+    const seen = new Set();
+    o.items.forEach(f=>{
+      const key = f.label.slice(0,26);
+      if(seen.has(key)) return; seen.add(key);
+      const c = classify(f.label + ' ' + f.note);
+      html += `<div style="border-left:3px solid ${f.kind==='异常项'?'var(--bad)':'var(--warn)'};padding:5px 10px;margin-bottom:6px;background:#fafbfc;border-radius:0 8px 8px 0;font-size:13px">
+        <div><b>${esc(c?c.name:'问题')}</b>：${esc(f.label.slice(0,80))}</div>
+        ${f.resolved?`<div class="sub">是否解决：${esc(f.resolved)}</div>`:''}
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div>`;
+
+  // 同类别明细
+  html += `<div class="card"><h3>同类问题明细</h3>`;
+  ranked.forEach(a=>{
+    html += `<details class="orig" style="border-top:1px solid var(--line2);padding:9px 0">
+      <summary style="font-size:13.5px;color:var(--text);font-weight:600">▾ ${esc(a.name)}（${a.items.length}）</summary>`;
+    a.items.forEach(f=>{
+      html += `<div style="padding:6px 4px;border-bottom:1px dashed var(--line2);font-size:12.5px">
+        <span class="badge mut">${esc(f.org)}</span> <span class="badge ${f.kind==='异常项'?'bad':'warn'}">${esc(f.kind)}</span>
+        <span class="sub">${esc(f.date)}</span>
+        <div style="margin-top:4px">${esc(f.label)}</div>
+        ${f.note?`<div class="sub">建议：${esc(f.note)}</div>`:''}
+      </div>`;
+    });
+    html += `</details>`;
+  });
+  html += `</div>`;
+
+  // 趋势（按日期）
+  html += `<div class="card"><h3>时间趋势</h3><div class="sub" style="margin-bottom:10px">每次巡检的问题数量（按日期）</div>`;
+  const byDate = {};
+  facts.forEach(f=>{ byDate[f.date] = (byDate[f.date]||0)+1; });
+  const dates = Object.keys(byDate).sort();
+  const max = Math.max(...Object.values(byDate),1);
+  html += `<div style="display:flex;gap:12px;align-items:flex-end;height:150px;padding:10px 4px;overflow-x:auto">`;
+  dates.forEach(d=>{
+    const h = Math.max(6, Math.round(byDate[d]/max*110));
+    html += `<div style="flex:1;min-width:44px;text-align:center">
+      <div style="font-size:11.5px;font-weight:700;color:var(--muted)">${byDate[d]}</div>
+      <div style="height:${h}px;background:linear-gradient(180deg,#1d6fa5,#0e8a8a);border-radius:6px 6px 0 0;margin:4px auto 0;width:70%"></div>
+      <div style="font-size:10.5px;color:var(--soft);margin-top:4px;white-space:nowrap">${esc(d.slice(5))}</div>
+    </div>`;
+  });
+  html += `</div></div>`;
+
+  return html;
+}
+
+/* ============================================================
+   导入导出
+   ============================================================ */
+function download(name, content, type='application/json'){
+  const blob = new Blob([content], {type});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function exportJSON(){
+  download(`华泰巡检记录_${todayStr()}.json`, JSON.stringify(store, null, 1));
+  toast('已导出 JSON（含全部记录）');
+}
+function importJSON(){
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='.json,application/json';
+  inp.onchange = ()=>{
+    const f = inp.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      try{
+        const d = JSON.parse(rd.result);
+        if(d && d.records){
+          if(confirm('导入将合并记录（保留现有记录，追加导入的记录）。继续？')){
+            const ids = new Set(store.records.map(r=>r.id));
+            d.records.forEach(r=>{ if(!ids.has(r.id)) store.records.push(r); });
+            saveStore(); renderAll(); toast('已导入 ' + d.records.length + ' 条');
+          }
+        }else toast('文件格式不正确');
+      }catch(e){ toast('导入失败：JSON 格式错误'); }
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+}
+function exportCSV(){
+  // 导出关键检查项 + 问题表
+  const rows = [['记录ID','单位','地点','日期','巡检人','来源','类型','问题/检查项','结果/类型','备注/建议','是否解决']];
+  store.records.forEach(r=>{
+    extractFacts(r).forEach(f=>{
+      rows.push([r.id, r.meta.org||'', r.meta.site||'', r.meta.date||'', r.meta.inspector||'',
+        f.secName, f.kind, f.label.replace(/"/g,'""'), '', (f.note||'').replace(/"/g,'""'), f.resolved||'']);
+    });
+  });
+  const csv = '\uFEFF' + rows.map(row=>row.map(x=>`"${x}"`).join(',')).join('\n');
+  download(`华泰巡检问题清单_${todayStr()}.csv`, csv, 'text/csv');
+  toast('已导出 CSV 问题清单');
+}
+
+/* ============================================================
+   顶栏按钮
+   ============================================================ */
+$('#btnSave').onclick = ()=>{ saveStore(); renderAll(); toast('已保存到本机'); };
+$('#btnSubmit').onclick = ()=>{
+  const rec = active();
+  const st = recordStats(rec);
+  if(st.done < 3 && !confirm('当前填写内容较少（仅 ' + st.done + ' / ' + st.sections + ' 个分节）。确认提交？')) return;
+  rec.submitted = true; rec.updatedAt = Date.now();
+  saveStore(); renderAll();
+  toast('本次巡检已提交，可在「分析」查看结果');
+  setTimeout(()=>go('analysis'), 400);
+};
+
+/* ============================================================
+   启动
+   ============================================================ */
+loadStore();
+(function(){
+  const h = (location.hash||'').replace('#','');
+  if(h){
+    const parts = h.split(':');
+    if(parts[0]==='section' && parts[1]) route = {page:'section', section:parts[1]};
+    else if(parts[0]) route = {page:parts[0], section:null};
+  }
+})();
+renderAll();
+window.addEventListener('beforeunload', ()=>{ saveStore(); });
+
+/* ============================================================
+   PWA：Service Worker 注册 + 「添加到主屏幕」安装引导
+   ============================================================ */
+(function(){
+  // 仅在 http(s) 下注册 SW；本地 file:// 打开时跳过，不影响使用
+  if('serviceWorker' in navigator && (location.protocol==='https:' || location.protocol==='http:')){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('./sw.js').then(reg=>{
+        console.log('[PWA] service worker 已注册', reg.scope);
+      }).catch(err=>{
+        console.warn('[PWA] service worker 注册失败', err);
+      });
+    });
+  }
+
+  // 捕获 beforeinstallprompt，用于显示自定义安装按钮
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e)=>{
+    e.preventDefault();
+    installPrompt = e;
+    const btn = document.getElementById('pwaInstall');
+    if(btn){ btn.innerHTML = '📲 装到桌面'; }
+  });
+  window.addEventListener('appinstalled', ()=>{
+    installPrompt = null;
+    const btn = document.getElementById('pwaInstall');
+    if(btn) btn.style.display = 'none';
+    toast('已添加到主屏幕');
+  });
+
+  // 判断是否已处于独立窗口（已安装）
+  function isStandalone(){
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+  }
+
+  // 在顶部工具条放一个安装按钮（当浏览器支持时）
+  function mountInstallBtn(){
+    const bar = document.querySelector('.topbar');
+    if(!bar || isStandalone()) return;
+    let btn = document.getElementById('pwaInstall');
+    if(!btn){
+      btn = document.createElement('button');
+      btn.id = 'pwaInstall';
+      btn.className = 'btn sm';
+      btn.innerHTML = '📲 装到桌面';
+      btn.title = '添加到主屏幕，像 App 一样使用';
+      btn.onclick = async ()=>{
+        if(installPrompt){
+          installPrompt.prompt();
+          const choice = await installPrompt.userChoice;
+          if(choice && choice.outcome === 'accepted'){
+            toast('正在安装…');
+          }
+          installPrompt = null;
+        }else{
+          showIosGuide();
+        }
+      };
+      bar.insertBefore(btn, bar.querySelector('#btnSave') || null);
+    }
+  }
+
+  // iOS/iPadOS Safari 没有 beforeinstallprompt，给出手动添加指引
+  function showIosGuide(){
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    if(isIOS){
+      alert('添加到主屏幕：\n\n1. 点击 Safari 底部中间的「分享」按钮\n2. 选择「添加到主屏幕」\n3. 点「添加」即可');
+    }else{
+      alert('添加到主屏幕：\n\n· Chrome / Edge：点地址栏右侧的「安装」图标，或浏览器菜单 → 安装应用\n· 安卓浏览器：菜单 → 「添加到主屏幕」');
+    }
+  }
+
+  // 顶栏上加一个始终可见的提示按钮（供不支持自动提示的浏览器用）
+  window.addEventListener('load', ()=>{
+    mountInstallBtn();
+  });
+
+  // 离线/在线提示
+  function showOfflineHint(){
+    if(navigator.onLine === false){
+      const d = document.getElementById('offlineTip');
+      if(!d){
+        const el = document.createElement('div');
+        el.id = 'offlineTip';
+        el.style.cssText = 'position:fixed;left:50%;top:60px;transform:translateX(-50%);background:#b7791f;color:#fff;padding:7px 14px;border-radius:9px;font-size:12.5px;z-index:98;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+        el.textContent = '📴 当前离线，数据仍会保存在本机，联网后自动可用';
+        document.body.appendChild(el);
+        setTimeout(()=>{ el.remove(); }, 4000);
+      }
+    }
+  }
+  window.addEventListener('offline', showOfflineHint);
+  window.addEventListener('online', ()=>{ toast('已恢复网络'); });
+})();
+</script>
+</body>
+</html>
