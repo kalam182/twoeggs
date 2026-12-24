@@ -111,6 +111,16 @@ table.tbl td input,table.tbl td select{width:100%;min-width:92px;border:1px soli
 table.tbl td textarea{width:100%;border:1px solid transparent;border-radius:7px;padding:7px 8px;background:#fbfcfd;line-height:1.45;font-size:13px;min-height:60px;height:auto;overflow:hidden}
 table.tbl td textarea:focus{outline:none;border-color:var(--brand2);background:#fff}
 table.tbl td select{appearance:auto}
+
+/* 操作列固定到表格左侧，横向滑动时始终可见 */
+table.tbl th.opcol, table.tbl td.opcell{
+  position:sticky; left:0; z-index:5;
+  background:#fff; width:46px; min-width:46px; max-width:46px;
+  padding:4px 4px; text-align:center; border-right:1px solid var(--line);
+  box-shadow:2px 0 4px rgba(16,32,48,.06);
+}
+table.tbl thead th.opcol{ background:#f6f9fc; z-index:6; }
+table.tbl td.opcell .btn{ min-width:34px; padding:4px 5px; min-height:34px; border-radius:8px; }
 .tbl-wrap::after{content:'⇄ 左右滑动查看更多列';display:block;text-align:right;font-size:11px;color:var(--soft);padding:3px 8px 2px;background:#fff}
 table.tbl td input:focus,table.tbl td select:focus{outline:none;border-color:var(--brand2);background:#fff;box-shadow:0 0 0 2px rgba(29,111,165,.1)}
 table.tbl td.num input{max-width:96px}
@@ -644,14 +654,14 @@ function renderPerf(rec, s){
     d.rows[si] = rows;
     html += `<div class="card">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-        <h3 style="margin:0;flex:1">${esc(seg.title)} <span class="sub">（${seg.rows.length} 台）</span></h3>
+        <h3 style="margin:0;flex:1">${esc(seg.title)} <span class="sub">（当前 ${rows.length} 台）</span></h3>
         <button class="btn sm ghost" data-addrow="${si}">＋ 加行</button>
       </div>
       <div class="tbl-wrap"><table class="tbl">
-        <thead><tr>${seg.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <thead><tr><th class="opcol">操作</th>${seg.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>
         <tbody>`;
     rows.forEach((r, ri)=>{
-      html += `<tr data-seg="${si}" data-row="${ri}">` + seg.header.map((h, ci)=>{
+      html += `<tr data-seg="${si}" data-row="${ri}"><td class="opcell"><button class="btn sm danger" data-delrow="${si}:${ri}" title="删除这一行">✕</button></td>` + seg.header.map((h, ci)=>{
         const isNum = ci>=2 && ci<=4;
         const val = r[ci]||'';
         const wide = ci===0;
@@ -706,12 +716,18 @@ function renderTable(rec, s){
   const d = secData(rec, s.id);
   const key = 'rows';
   if(!d[key]) d[key] = s.rows.map(()=>s.header.map(()=>'')); // 清空参考数据，初始为空
-  let html = `<div class="hint"><span>✏️</span><span>表格可直接在平板上逐格编辑；横向滑动查看更多列。</span></div>`;
-  html += `<div class="card" style="padding:10px"><div class="tbl-wrap"><table class="tbl">
-    <thead><tr>${s.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
-  d[key].forEach((r, ri)=>{
+  const rows = d[key];
+  let html = `<div class="hint"><span>✏️</span><span>表格可直接在平板上逐格编辑；左侧「操作」列的 ✕ 可删行（无需滑动），右上「＋ 加行」可增行。</span></div>`;
+  html += `<div class="card" style="padding:10px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <div class="sub" style="flex:1">当前 <b>${rows.length}</b> 行</div>
+      <button class="btn sm ghost" data-addtrow>＋ 加行</button>
+    </div>
+    <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th class="opcol">操作</th>${s.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
+  rows.forEach((r, ri)=>{
     const hl = s.group==='alarm' && r.some(c=>/^\d/.test(c) && parseFloat(c)>60);
-    html += `<tr class="${hl?'hl':''}">` + s.header.map((h, ci)=>{
+    html += `<tr class="${hl?'hl':''}"><td class="opcell"><button class="btn sm danger" data-deltrow="${ri}" title="删除这一行">✕</button></td>` + s.header.map((h, ci)=>{
       const val = r[ci]||'';
       // 明显是状态/结论的选择列
       if(/^(结论|检查结果|链路状态|是否.*|检测结果)$/.test(h)){
@@ -733,10 +749,16 @@ function renderGrouped(rec, s){
   let html = '';
   s.groups.forEach((g, gi)=>{
     if(!d.groups[gi]) d.groups[gi] = g.rows.map(()=>g.header.map(()=>''));
-    html += `<div class="card"><h3>${esc(g.title)}</h3><div class="tbl-wrap"><table class="tbl">
-      <thead><tr>${g.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
-    d.groups[gi].forEach((r, ri)=>{
-      html += `<tr>` + g.header.map((h, ci)=>`<td><input data-gcell="${gi}:${ri}:${ci}" value="${esc(r[ci]||'')}"></td>`).join('') + `</tr>`;
+    const rows = d.groups[gi];
+    html += `<div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <h3 style="margin:0;flex:1">${esc(g.title)}</h3>
+        <button class="btn sm ghost" data-addgrow="${gi}">＋ 加行</button>
+      </div>
+      <div class="tbl-wrap"><table class="tbl">
+      <thead><tr><th class="opcol">操作</th>${g.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
+    rows.forEach((r, ri)=>{
+      html += `<tr><td class="opcell"><button class="btn sm danger" data-delgrow="${gi}:${ri}" title="删除这一行">✕</button></td>` + g.header.map((h, ci)=>`<td><input data-gcell="${gi}:${ri}:${ci}" value="${esc(r[ci]||'')}"></td>`).join('') + `</tr>`;
     });
     html += `</tbody></table></div></div>`;
   });
@@ -747,10 +769,12 @@ function renderGrouped(rec, s){
 function renderIssues(rec, s){
   const d = secData(rec, s.id);
   if(!d.issues) d.issues = {};
-  const n = Math.max(s.items.length, Object.keys(d.issues).length);
+  // 归一化：按顺序重建索引，保证 0..n-1 连续
+  const idxs = Object.keys(d.issues).map(Number).sort((a,b)=>a-b);
+  const n = Math.max(s.items.length, idxs.length);
   let html = `<div class="hint"><span>🚩</span><span>记录本次发现的问题、处理情况与建议。可增删行。</span></div>`;
-  html += `<div class="card" style="padding:10px"><div class="tbl-wrap"><table class="tbl" style="min-width:820px">
-    <thead><tr><th style="width:44px">序号</th><th style="min-width:170px">存在问题</th><th style="width:96px">问题类型</th>
+  html += `<div class="card" style="padding:10px"><div class="tbl-wrap"><table class="tbl" style="min-width:880px">
+    <thead><tr><th class="opcol">操作</th><th style="width:44px">序号</th><th style="min-width:170px">存在问题</th><th style="width:96px">问题类型</th>
       <th style="min-width:140px">现场处理情况</th><th style="width:82px">是否已解决</th><th style="min-width:170px">措施或建议</th></tr></thead><tbody>`;
   for(let i=0;i<n;i++){
     const it = s.items[i] || {};
@@ -759,6 +783,7 @@ function renderIssues(rec, s){
     }
     const v = d.issues[i];
     html += `<tr>
+      <td class="opcell"><button class="btn sm danger" data-delissue="${i}" title="删除这一行">✕</button></td>
       <td><input value="${esc(v.no||it.no||(i+1))}" data-isc="${i}:no" style="min-width:0"></td>
       <td><textarea data-isc="${i}:problem" style="width:100%;min-width:170px;min-height:74px">${esc(v.problem||'')}</textarea></td>
       <td><select data-isc="${i}:type">${['','整改项','建议项'].map(o=>`<option ${((v.type)===o)?'selected':''}>${o}</option>`).join('')}</select></td>
@@ -809,8 +834,25 @@ function bindDynamic(root){
     const si = Number(b.dataset.addrow);
     const s=currentSection(); const d=secData(active(),s.id);
     const seg = s.segments[si];
+    if(!d.rows[si]) d.rows[si] = seg.rows.map(()=>seg.header.map(()=> ''));
     d.rows[si].push(seg.header.map(()=> ''));
+    active().updatedAt = Date.now();
     saveStore(); renderAll();
+    toast('已增加一行');
+  });
+  root.querySelectorAll('[data-delrow]').forEach(b=>b.onclick=()=>{
+    const [si,ri] = b.dataset.delrow.split(':').map(Number);
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.rows[si]) return;
+    if(d.rows[si].length <= 1){
+      toast('至少保留一行，如需清空请直接改内容');
+      return;
+    }
+    if(!confirm('确定删除这一行吗？')) return;
+    d.rows[si].splice(ri, 1);
+    active().updatedAt = Date.now();
+    saveStore(); renderAll();
+    toast('已删除一行');
   });
 
   // check chips
@@ -835,6 +877,22 @@ function bindDynamic(root){
     el.oninput = setter;
     el.onchange = ()=>{ setter(); saveStore(); };
   });
+  // table 加行
+  root.querySelectorAll('[data-addtrow]').forEach(b=>b.onclick=()=>{
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.rows) d.rows = [];
+    d.rows.push(s.header.map(()=> ''));
+    active().updatedAt = Date.now(); saveStore(); renderAll(); toast('已增加一行');
+  });
+  // table 删行
+  root.querySelectorAll('[data-deltrow]').forEach(b=>b.onclick=()=>{
+    const ri = Number(b.dataset.deltrow);
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.rows || d.rows.length <= 1){ toast('至少保留一行'); return; }
+    if(!confirm('确定删除这一行吗？')) return;
+    d.rows.splice(ri,1);
+    active().updatedAt = Date.now(); saveStore(); renderAll(); toast('已删除一行');
+  });
 
   // grouped cells
   root.querySelectorAll('[data-gcell]').forEach(el=>{
@@ -842,6 +900,24 @@ function bindDynamic(root){
     const setter = ()=>{ const s=currentSection(); const d=secData(active(),s.id); d.groups[gi][ri][ci]=el.value; };
     el.oninput = setter;
     el.onchange = ()=>{ setter(); saveStore(); };
+  });
+  // grouped 加行
+  root.querySelectorAll('[data-addgrow]').forEach(b=>b.onclick=()=>{
+    const gi = Number(b.dataset.addgrow);
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.groups) d.groups = {};
+    if(!d.groups[gi]) d.groups[gi] = s.groups[gi].rows.map(()=>s.groups[gi].header.map(()=> ''));
+    d.groups[gi].push(s.groups[gi].header.map(()=> ''));
+    active().updatedAt = Date.now(); saveStore(); renderAll(); toast('已增加一行');
+  });
+  // grouped 删行
+  root.querySelectorAll('[data-delgrow]').forEach(b=>b.onclick=()=>{
+    const [gi,ri] = b.dataset.delgrow.split(':').map(Number);
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.groups || !d.groups[gi] || d.groups[gi].length <= 1){ toast('至少保留一行'); return; }
+    if(!confirm('确定删除这一行吗？')) return;
+    d.groups[gi].splice(ri,1);
+    active().updatedAt = Date.now(); saveStore(); renderAll(); toast('已删除一行');
   });
 
   // issue cells
@@ -858,6 +934,22 @@ function bindDynamic(root){
     const n = Object.keys(d.issues).length;
     d.issues[n] = {}; saveStore(); renderAll();
   };
+  // issues 删行（重建索引，保持 0..n-1 连续并重排序号）
+  root.querySelectorAll('[data-delissue]').forEach(b=>b.onclick=()=>{
+    const i = Number(b.dataset.delissue);
+    const s=currentSection(); const d=secData(active(),s.id);
+    if(!d.issues) return;
+    const keys = Object.keys(d.issues).map(Number).sort((a,b)=>a-b);
+    if(keys.length <= 1){ toast('至少保留一行'); return; }
+    if(!confirm('确定删除这一行吗？')) return;
+    const arr = keys.map(k=>d.issues[k]);
+    arr.splice(i,1);
+    // 重建索引 + 重新排序号
+    const rebuilt = {};
+    arr.forEach((v,k)=>{ v = v || {}; v.no = String(k+1); rebuilt[k]=v; });
+    d.issues = rebuilt;
+    active().updatedAt = Date.now(); saveStore(); renderAll(); toast('已删除一行');
+  });
 
   // conclusion
   root.querySelectorAll('[data-concl]').forEach(el=>{
