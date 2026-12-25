@@ -6,7 +6,7 @@
  *   - 其余静态资源：缓存优先，后台更新。
  * 版本号变更后会自动清理旧缓存，发布新版本时改 VERSION 即可。
  */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const CACHE = 'an-inspect-' + VERSION;
 
 const SHELL = [

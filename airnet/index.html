@@ -212,6 +212,24 @@ details.orig .oc{font-size:12.5px;color:var(--muted);margin-top:7px;white-space:
 }
 @media (max-width: 380px){ .kpi{grid-template-columns:1fr} }
 
+/* ---------- 打印 / 导出 PDF ---------- */
+@media print{
+  body{background:#fff}
+  .side,.tabbar,.topbar,#toast,.no-print{display:none !important}
+  .content{padding:0;max-width:none}
+  .card{box-shadow:none;border:1px solid #bbb;page-break-inside:avoid;break-inside:avoid}
+  .tbl-wrap{overflow:visible;border:1px solid #bbb}
+  table.tbl{min-width:0 !important;font-size:11px}
+  table.tbl th{position:static;background:#eee !important;color:#000}
+  table.tbl th.opcol, table.tbl td.opcell{display:none}
+  .btn{display:none !important}
+  input,select,textarea{border:none !important;background:transparent !important;box-shadow:none !important;color:#000 !important;-webkit-appearance:none;appearance:none}
+  textarea{resize:none;overflow:visible;height:auto !important}
+  .hint{display:none !important}
+  .ck-item{page-break-inside:avoid;break-inside:avoid}
+  a{color:#000}
+}
+
 /* toast */
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#1a2733;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -230,6 +248,7 @@ details.orig .oc{font-size:12.5px;color:var(--muted);margin-top:7px;white-space:
   <div class="main">
     <div class="topbar">
       <div class="t-title" id="pageTitle">巡检概览</div>
+      <button class="btn sm" id="btnPdf" title="导出 PDF 报告">🖨 PDF</button>
       <button class="btn sm ghost" id="btnSave" title="保存当前填写">💾 保存</button>
       <button class="btn sm pri" id="btnSubmit">✓ 完成本次巡检</button>
     </div>
@@ -630,9 +649,11 @@ function renderKV(rec, s){
         html += `<tr class="grp"><td colspan="2">${esc(uniq[0])}</td></tr>`;
         return;
       }
-      // 取"标签-值"对：标签为第2列（索引1），值为第3列（索引2）
+      // 取"标签-值"对：标签为第2列（索引1）；若标签列跨列重复（row[2]==row[1]），值取 row[3]
       const label = row[1]!==undefined ? row[1] : row[0];
-      const val   = row[2]!==undefined ? row[2] : '';
+      let vIdx = 2;
+      if(row[2]!==undefined && row[2]===label && row[3]!==undefined && row[3]!==label) vIdx = 3;
+      const val   = row[vIdx]!==undefined ? row[vIdx] : '';
       const key = `${bi}_${ri}`;
       html += `<tr><td>${esc(label)}</td>
         <td><input class="inp" style="min-height:38px;padding:7px 9px;border:1px solid var(--line2);border-radius:8px;width:100%"
@@ -690,7 +711,9 @@ function renderCheck(rec, s){
     const v = d.items[ix] || (d.items[ix] = {});
     const res = v.result || '';
     const cls = res==='异常'?' bad':(res==='正常'?' ok':'');
-    const label = it.cols.filter(x=>x && !/^\d+$/.test(x)).join(' / ') || (it.result ? '检查结果' : (it.note||'检查项'));
+    const baseLabel = it.cols.filter(x=>x && !/^\d+$/.test(x)).join(' / ');
+    const subLabel = (it.cols[0]==='' || /^\d+$/.test(it.cols[0])) ? '' : (it.result||'');
+    const label = baseLabel || (it.result||'').split(/[，,。；;\/\n]/)[0].trim() || '检查项';
     const subNo = (it.cols[0] && /^\d+$/.test(it.cols[0])) ? it.cols[0] : (it.no||'');
     html += `<div class="ck-item${cls}" data-ck="${ix}">
       <div class="ck-h">
@@ -1242,8 +1265,172 @@ function exportCSV(){
 }
 
 /* ============================================================
+   导出 PDF：生成一份干净的巡检报告，调用浏览器打印（另存为 PDF）
+   ============================================================ */
+function pdfEsc(v){ return String(v==null?'':v).replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+function buildReportHTML(rec){
+  const meta = rec.meta || {};
+  const org = meta.org || '（未填写单位）';
+  const site = meta.site || '';
+  const date = meta.date || '';
+  const inspector = meta.inspector || '';
+
+  let out = [];
+  out.push('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>巡检报告 - ' + pdfEsc(org) + '</title>');
+  out.push(`<style>
+    @page { size: A4; margin: 14mm 12mm; }
+    *{box-sizing:border-box}
+    body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-size:12px;color:#111;line-height:1.55;margin:0}
+    h1{font-size:22px;text-align:center;margin:0 0 6px}
+    h2{font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #333;page-break-after:avoid}
+    h3{font-size:13px;margin:14px 0 6px;page-break-after:avoid}
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin:10px 0 14px;font-size:12.5px}
+    .meta div{border-bottom:1px solid #ddd;padding:3px 0}
+    .meta b{color:#555;font-weight:600}
+    table{border-collapse:collapse;width:100%;font-size:11px;margin:6px 0 12px;page-break-inside:auto}
+    th,td{border:1px solid #999;padding:3px 5px;text-align:left;vertical-align:top;word-break:break-word}
+    th{background:#f0f0f0;font-weight:700}
+    tr{page-break-inside:avoid}
+    .bad{color:#c0392b;font-weight:700}
+    .ok{color:#0d7a4f}
+    .concl{background:#f7f7f7;border-left:3px solid #555;padding:5px 8px;margin:6px 0;font-size:11.5px}
+    .ckitem{border:1px solid #ccc;border-radius:4px;padding:5px 8px;margin:3px 0;font-size:11.5px;page-break-inside:avoid}
+    .ckitem .r{font-weight:700;margin-left:6px}
+    .issue{margin:4px 0;padding:4px 8px;border-left:3px solid #c0392b;background:#fdf6f5;font-size:11.5px}
+    .sec{page-break-inside:auto}
+    .foot{margin-top:26px;font-size:10.5px;color:#999;text-align:center}
+  </style></head><body>`);
+
+  // 标题
+  out.push('<h1>空管自动化系统巡检记录报告</h1>');
+  out.push(`<div class="meta">
+    <div><b>单位：</b>${pdfEsc(org)}</div>
+    <div><b>地点：</b>${pdfEsc(site || '—')}</div>
+    <div><b>巡检日期：</b>${pdfEsc(date || '—')}</div>
+    <div><b>巡检人：</b>${pdfEsc(inspector || '—')}</div>
+  </div>`);
+
+  // 遍历所有分节
+  SCHEMA.forEach(s=>{
+    out.push(`<div class="sec"><h2>${pdfEsc(s.name)}</h2>`);
+    if(s.source) out.push(`<div style="font-size:10.5px;color:#777;margin-bottom:5px">${pdfEsc(s.source)}</div>`);
+    const d = (rec.data||{})[s.id] || {};
+
+    if(s.type==='kv'){
+      (s.blocks||[]).forEach(b=>{
+        out.push(`<h3>${pdfEsc(b.title)}</h3><table><tbody>`);
+        b.rows.forEach((row, ri)=>{
+          const uniq = [...new Set(row)].filter(x=>x);
+          if(uniq.length===1 && row.length>1){ out.push(`<tr><td colspan="2"><b>${pdfEsc(uniq[0])}</b></td></tr>`); return; }
+          const label = row[1]!==undefined ? row[1] : row[0];
+          let vIdx = 2;
+          if(row[2]!==undefined && row[2]===label && row[3]!==undefined && row[3]!==label) vIdx = 3;
+          const val = row[vIdx]!==undefined ? row[vIdx] : '';
+          const key = `${s.id}_${ri}`;
+          const filled = (d[key]||'').trim();
+          out.push(`<tr><td style="width:30%">${pdfEsc(label)}</td><td>${pdfEsc(filled || val || '')}</td></tr>`);
+        });
+        out.push('</tbody></table>');
+      });
+    }
+    else if(s.type==='perf'){
+      const rows = d.rows || {};
+      (s.segments||[]).forEach((seg, si)=>{
+        out.push(`<h3>${pdfEsc(seg.title)}</h3><table><thead><tr>${seg.header.map(h=>`<th>${pdfEsc(h)}</th>`).join('')}</tr></thead><tbody>`);
+        const rr = rows[si] || [];
+        rr.forEach(r=>{
+          out.push('<tr>' + seg.header.map((h,ci)=>`<td>${pdfEsc((r[ci]||'').toString().replace(/^☑/,'').replace(/□/g,'').trim())}</td>`).join('') + '</tr>');
+        });
+        if(!rr.length) out.push(`<tr><td colspan="${seg.header.length}" style="color:#999">（未填写）</td></tr>`);
+        out.push('</tbody></table>');
+        if(seg.conclusion) out.push(`<div class="concl">${pdfEsc(seg.conclusion)}</div>`);
+      });
+    }
+    else if(s.type==='check'){
+      const items = d.items || {};
+      out.push('<table><thead><tr><th style="width:5%">序号</th><th>检查项目</th><th style="width:22%">检查结果</th><th style="width:28%">备注</th></tr></thead><tbody>');
+      (s.items||[]).forEach((it, ix)=>{
+        const v = items[ix] || {};
+        const baseLabel = it.cols.filter(x=>x && !/^\d+$/.test(x)).join(' / ');
+        const label = baseLabel || (it.result||'').split(/[，,。；;\/\n]/)[0].trim() || '检查项';
+        const res = v.result || '';
+        out.push(`<tr><td>${pdfEsc(it.no||'')}</td><td>${pdfEsc(label)}</td><td class="${res==='异常'?'bad':(res==='正常'?'ok':'')}">${pdfEsc(res||'—')}</td><td>${pdfEsc(v.note||'')}</td></tr>`);
+      });
+      out.push('</tbody></table>');
+      if(s.conclusion) out.push(`<div class="concl">${pdfEsc(s.conclusion)}</div>`);
+    }
+    else if(s.type==='table'){
+      const rows = d.rows || [];
+      const hdr = s.header || [];
+      out.push(`<table><thead><tr>${hdr.map(h=>`<th>${pdfEsc(h)}</th>`).join('')}</tr></thead><tbody>`);
+      if(rows.length){
+        rows.forEach(r=>{
+          out.push('<tr>' + hdr.map((h,ci)=>`<td>${pdfEsc((r[ci]||'') + '')}</td>`).join('') + '</tr>');
+        });
+      }else{
+        out.push(`<tr><td colspan="${hdr.length}" style="color:#999">（未填写）</td></tr>`);
+      }
+      out.push('</tbody></table>');
+      if(s.conclusion) out.push(`<div class="concl">${pdfEsc(s.conclusion)}</div>`);
+    }
+    else if(s.type==='grouped'){
+      const groups = d.groups || {};
+      (s.groups||[]).forEach((g, gi)=>{
+        out.push(`<h3>${pdfEsc(g.title)}</h3><table><thead><tr>${g.header.map(h=>`<th>${pdfEsc(h)}</th>`).join('')}</tr></thead><tbody>`);
+        const gr = groups[gi] || g.rows;
+        (gr||[]).forEach(r=>{
+          out.push('<tr>' + g.header.map((h,ci)=>`<td>${pdfEsc((r[ci]||'') + '')}</td>`).join('') + '</tr>');
+        });
+        out.push('</tbody></table>');
+      });
+    }
+    else if(s.type==='issues'){
+      const items = d.issues || {};
+      const keys = Object.keys(items).map(Number).sort((a,b)=>a-b);
+      out.push('<table><thead><tr><th style="width:5%">序号</th><th style="width:26%">存在问题</th><th style="width:10%">类型</th><th style="width:20%">现场处理</th><th style="width:8%">已解决</th><th>措施或建议</th></tr></thead><tbody>');
+      if(keys.length){
+        keys.forEach(i=>{
+          const v = items[i] || {};
+          out.push(`<tr><td>${pdfEsc(v.no||'')}</td><td>${pdfEsc(v.problem||'')}</td><td>${pdfEsc(v.type||'')}</td><td>${pdfEsc(v.onsite||'')}</td><td>${pdfEsc(v.resolved||'')}</td><td>${pdfEsc(v.measure||'')}</td></tr>`);
+        });
+      }else{
+        out.push('<tr><td colspan="6" style="color:#999">（未填写）</td></tr>');
+      }
+      out.push('</tbody></table>');
+    }
+    else if(s.type==='conclusion'){
+      if(s.text) out.push(`<div class="concl">${pdfEsc(s.text)}</div>`);
+      const txt = (d.text||'').trim();
+      if(txt) out.push(`<div style="margin-top:6px"><b>补充说明：</b>${pdfEsc(txt)}</div>`);
+      if(!s.text && !txt) out.push('<div style="color:#999">（未填写）</div>');
+    }
+    out.push('</div>');
+  });
+
+  out.push(`<div class="foot">本报告由巡检工作台生成 · ${new Date().toLocaleString('zh-CN')}</div>`);
+  out.push('</body></html>');
+  return out.join('\n');
+}
+
+function exportPDF(){
+  const rec = active();
+  const html = buildReportHTML(rec);
+  // 新窗口打印（浏览器打印对话框里选"另存为 PDF"）
+  const w = window.open('', '_blank', 'width=900,height=700');
+  if(!w){ toast('浏览器阻止了弹窗，请允许弹窗后重试'); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  w.onload = ()=>{ setTimeout(()=>{ w.focus(); w.print(); }, 300); };
+  setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 600);
+  toast('已生成报告，在打印对话框里选「另存为 PDF」');
+}
+
+/* ============================================================
    顶栏按钮
    ============================================================ */
+$('#btnPdf').onclick = exportPDF;
 $('#btnSave').onclick = ()=>{ saveStore(); renderAll(); toast('已保存到本机'); };
 $('#btnSubmit').onclick = ()=>{
   const rec = active();
