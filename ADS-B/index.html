@@ -641,8 +641,8 @@ function sectionHeader(s){
     <div style="display:flex;gap:10px;align-items:flex-start">
       <div style="font-size:22px">${s.icon||'▪'}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-weight:700">${esc(s.name)}</div>
-        <div class="sub">${esc(s.source||'')}${s.desc?' · '+esc(s.desc):''}</div>
+        <div style="font-weight:700">${esc(s.source || s.name)}</div>
+        <div class="sub">${esc(s.name)}${s.desc?' · '+esc(s.desc):''}</div>
       </div>
     </div>
   </div>`;
@@ -1515,6 +1515,7 @@ function buildReportHTML(rec){
     .ckitem .r{font-weight:700;margin-left:6px}
     .issue{margin:4px 0;padding:4px 8px;border-left:3px solid #c0392b;background:#fdf6f5;font-size:11.5px}
     .sec{page-break-inside:auto}
+    .sec + .sec{page-break-before:always;break-before:page}
     .foot{margin-top:26px;font-size:10.5px;color:#999;text-align:center}
   </style></head><body>`);
 
@@ -1529,8 +1530,8 @@ function buildReportHTML(rec){
 
   // 遍历所有分节
   SCHEMA.forEach(s=>{
-    out.push(`<div class="sec"><h2>${pdfEsc(s.name)}</h2>`);
-    if(s.source) out.push(`<div style="font-size:10.5px;color:#777;margin-bottom:5px">${pdfEsc(s.source)}</div>`);
+    out.push(`<div class="sec"><h2>${pdfEsc(s.source || s.name)}</h2>`);
+
     const d = (rec.data||{})[s.id] || {};
 
     if(s.type==='grid'){
