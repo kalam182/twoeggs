@@ -1,0 +1,44 @@
+{
+  "name": "莱斯自动化巡检工作台",
+  "short_name": "莱斯巡检",
+  "description": "莱斯空管自动化系统（NUMEN3000）现场巡检记录电子化工作台：平板录入、数据看板、同类问题分析",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "theme_color": "#2e1a5e",
+  "background_color": "#f2f5f8",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
