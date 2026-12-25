@@ -108,7 +108,7 @@ table.tbl th{position:sticky;top:0;background:#f6f9fc;color:var(--muted);font-we
 table.tbl td{padding:8px 10px;border-bottom:1px solid var(--line2);vertical-align:top}
 table.tbl tr:last-child td{border-bottom:none}
 table.tbl td input,table.tbl td select{width:100%;min-width:92px;border:1px solid transparent;border-radius:7px;padding:8px 8px;background:#fbfcfd;min-height:40px}
-table.tbl td textarea{width:100%;border:1px solid transparent;border-radius:7px;padding:7px 8px;background:#fbfcfd;line-height:1.45;font-size:13px;min-height:60px;height:auto;overflow:hidden}
+table.tbl td textarea{width:100%;border:1px solid transparent;border-radius:7px;padding:7px 8px;background:#fbfcfd;line-height:1.45;font-size:13px;min-height:44px;height:auto;overflow:hidden;resize:none}
 table.tbl td textarea:focus{outline:none;border-color:var(--brand2);background:#fff}
 table.tbl td select{appearance:auto}
 
@@ -230,6 +230,19 @@ details.orig .oc{font-size:12.5px;color:var(--muted);margin-top:7px;white-space:
   a{color:#000}
 }
 
+
+/* ---------- 图片区 ---------- */
+.imgzone{margin-top:14px}
+.imgzone .imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.imgzone .th{position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fafbfc}
+.imgzone .th img{width:100%;height:100%;object-fit:cover;display:block}
+.imgzone .th .del{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px;line-height:22px;text-align:center;cursor:pointer;border:none;padding:0}
+.imgzone .th .cap{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);color:#fff;font-size:10px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imgzone .add{width:96px;height:96px;border:1.5px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:11px;gap:2px;cursor:pointer;background:#fbfcfd}
+.imgzone .add:active{background:#f0f6fb}
+.imgzone .add .ic{font-size:22px;line-height:1}
+.imgzone .hint{font-size:12px;color:var(--muted);margin:0 0 4px}
+
 /* toast */
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#1a2733;color:#fff;padding:11px 18px;border-radius:11px;font-size:13.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:88vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -263,7 +276,7 @@ details.orig .oc{font-size:12.5px;color:var(--muted);margin-top:7px;white-space:
 /* ============================================================
    数据模型与存储
    ============================================================ */
-const SCHEMA = [{"id":"basic","name":"检测信息","icon":"📋","group":"overview","type":"kv","source":"检测信息表","desc":"委托方、样品、检测环境、检测依据","blocks":[{"title":"检测信息表","rows":[["委托 方 信息","委托方","中南空管局通导部"],["","委托方地址","广州市白云区机场路南云东街3号"],["","联系人","岳瑞峰"],["","联系电话","020-86130892"],["","委托方式","委托检测"],["","委托单号","ZNJZ-WT-XJ-2026101"],["样品 信息","名称","1090ES ADS-B地面站（接收）设备"],["","生产商","四川九洲空管科技有限责任公司"],["","编号/序列号","2017.079（A机） 2017.086（B机） 2017.018（C机）"],["","型号规格","JZDAK01RM"],["","数量","3"],["","样品状况","良好"],["","接收日期","2026年9月10日"],["检测 环境","检测地点","广州某某雷达站"],["","温度","21.7℃"],["","相对湿度","45%"],["检测 依据","民用航空通信导航监视运行保障与维护维修规程（AP-115-TM-2016-01） 1090兆赫扩展电文广播式自动相关监视地面站（接收）设备技术要求（MH/T 4036-2012） 1090MHz扩展电文广播式自动相关监视地面站（接收）设备测试要求（AC-115-TM-2012-02） JZDAK01RM型ADS-B地面站设备巡检作业指导书 TECHNICAL SPECIFICATION FOR A 1090MHz EXTENDED SQUITTER ADS-B GROUND STATION（ED-129-2010） TECHNICAL SPECIFICATION FOR A 1090MHz EXTENDED SQUITTER ADS-B GROUND SYSTEM（ED-129B-2016） 设备技术手册",""],["备注","本报告中标注“*”的测试项目为本实验室CNAS认可的检测能力范围。",""]]}]},{"id":"instruments","name":"检测仪表","icon":"🧰","group":"overview","type":"table","source":"检测信息表 / 检测仪表","desc":"名称、型号、设备号、校准有效期","header":["名称","型号","设备号","校准有效期"],"rows":[{"cells":["示波器","DSO-X2024A","ZNJZ-YQ0006","2027/1/15"]},{"cells":["射频信号产生器","SMB100A","ZNJZ-YQ0002","2027/1/15"]},{"cells":["数字万用表","15B","ZNJZ-YQ0001","2027/1/21"]},{"cells":["频谱仪","FSH4","ZNJZ-YQ0012","2027/1/15"]},{"cells":["S模式信号模拟发生器","JZBHS02","ZNJZ-YQ0036","2027/1/15"]},{"cells":["便携式ADS-B分析仪","-","-","2027/1/15"]}],"conclusion":""},{"id":"env","name":"设备运行环境检查","icon":"🌡️","group":"data","type":"table","source":"表1 设备运行环境检查表","desc":"温湿度、接地、防雷、UPS、供电等","header":["检查项目","标准值","检测值","结论","备注"],"rows":[{"cells":["机房温度","不超过27摄氏度","21.7℃","正常",""]},{"cells":["机房湿度","不超过65%","45%","正常",""]},{"cells":["设备接地","设备应有接地线且连接良好","接收机、交换机有接地线","抽查符合",""]},{"cells":["机架接地","小于4欧姆","检查防雷报告0.27Ω","抽查符合","见备注1"]},{"cells":["防雷措施","室内外线路部分需有防雷器，防雷器状态良好","输入馈线、输出网线有防雷器","正常",""]},{"cells":["机房UPS","机房提供两路UPS","两路UPS","正常",""]},{"cells":["电源告警","供电设备无主、次要告警","无","正常",""]},{"cells":["机房防鼠","电缆管道室内外通道口处有防鼠措施","有","正常",""]},{"cells":["机房防尘","良好","良好","正常",""]},{"cells":["机柜风扇","运转良好","正常","正常",""]},{"cells":["ADS-B输出路由检查","ADS-B信号输出链路、标签与实际路由，跟台站资料一致","一致","正常",""]},{"cells":["传输设备告警检查","接入信号对应的ADS-B设备无告警，ADS-B信号外送路由为主备配置","正常","正常",""]}],"conclusion":"备注：1.详见广东省气象防灾技术服务中心检测报告，粤雷检[2026]YFAD-4-0136号。"},{"id":"runstat","name":"设备运行情况统计","icon":"📊","group":"data","type":"table","source":"表2 设备运行情况统计表","desc":"故障时间、故障模块、故障现象、解决过程","header":["序号","故障时间","故障模块","故障现象","解决过程","备注"],"rows":[{"cells":["1","/","/","/","/","/"]},{"cells":["2","/","/","/","/","/"]}],"conclusion":"设备存在的问题： 现场反馈没有其他问题。"},{"id":"recvfunc","name":"接收机功能测试","icon":"🔧","group":"data","type":"table","source":"表3 接收机功能测试","desc":"切换测试、电源测试等（三机并列：全向A机/全向B机/定向C机）","header":["模块","测试项目","标称值","全向A机","全向B机","定向C机","结论","备注"],"rows":[{"cells":["切换测试","双机切换","双机切换","切换正常","切换正常","单机运行","正常",""]},{"cells":["","双网切换","双网切换","双网输出","双网输出","双网输出","正常",""]},{"cells":["电源测试","直流电压","24V或48V","25.96V/53.48V","25.96V/53.48V","25.96V/53.48V","正常",""]},{"cells":["","交流电压","220V","219.4V","219.4V","219.4V","正常",""]},{"cells":["","交直流切换","正常","正常","正常","正常","正常",""]},{"cells":["时间同步","单机时间准确","正常","正常","正常","正常","正常",""]},{"cells":["","主备机时间一致","时间一致","时间一致","时间一致","时间一致","正常",""]},{"cells":["","中断GNSS天线1小时后，时间保持能力","偏差小于1秒 （经验值）","偏差12秒","小于1秒","偏差25秒","A机 C机 异常","见备注2"]},{"cells":["驻波比","射频天线驻波比","≤1.5","1.244","1.267","通道1：1.209","正常",""]},{"cells":["","","","","","通道2：1.111","",""]},{"cells":["","","","","","通道3：1.238","",""]},{"cells":["","","","","","通道4：1.197","",""]}],"conclusion":""},{"id":"antenna","name":"天馈线检查","icon":"📡","group":"data","type":"table","source":"表4 天馈线检查","desc":"射频天馈线外观、接头、接地、防水检查（三机并列）","header":["模块","测试项目","全向A机","全向B机","定向C机","检查方法","备注"],"rows":[{"cells":["射频天馈线","射频天线外观","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","有部分浮霉，无物理变形、锈蚀、雷击灼痕、鸟粪堆积","目视检查","见备注3"]},{"cells":["","射频天线支撑底座","底座牢靠和引线固定","底座牢靠和引线固定","底座牢靠和引线固定","目视检查",""]},{"cells":["","射频天线接头紧固","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","目视检查",""]},{"cells":["","射频天线防水情况","防水胶无脱落","防水胶无脱落","防水胶无脱落","目视检查",""]},{"cells":["GNSS天线","GNSS天线外观","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","目视检查","见备注4"]},{"cells":["","GNSS天线支撑底座","底座牢靠","底座牢靠","底座牢靠","目视检查",""]},{"cells":["","GNSS天线接头紧固","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","目视检查",""]},{"cells":["","GNSS天线防水情况","防水胶无脱落","防水胶无脱落","防水胶无脱落","目视检查",""]}],"conclusion":""},{"id":"recvperf","name":"接收机性能测试","icon":"📈","group":"data","type":"table","source":"表5 接收机性能测试","desc":"软件版本、指示灯、电性能指标等（三机并列）","header":["模块","测试项目","标准值","全向A机","全向B机","定向C机","结论","备注"],"rows":[{"cells":["状态检查","地面站软件版本","-","V9.1","V9.1","V9.2","正常",""]},{"cells":["","地面站FPGA版本","-","V7.1","V7.1","V7.2","正常",""]},{"cells":["","指示灯状态（交流输入、直流输入、故障指示、告警指示、正常指示）","正常","交流指示灯偏暗","指示灯正常","交流指示灯偏暗","正常",""]},{"cells":["性能测试","处理容量*","≥600批","600","600","600","正常",""]},{"cells":["","灵敏度*","≤-85dBm","-91dBm","-91dBm","-86dBm","正常",""]},{"cells":["","动态范围*","≥75dB","88dB","88dB","83dB","正常",""]},{"cells":["","解码能力*","-88dBm，正确探测解码率≥90%","100%","100%","通道1：53.02% 通道2：47.08% 通道3：69.3% 通道4：90.1%","C机 偏低","见备注5"]},{"cells":["","","-91dBm，正确探测解码率≥15%","96.08%","96.10%","通道1：0% 通道2：0% 通道3：0.4% 通道4：0%","",""]},{"cells":["","接收频率","1089Mhz，正确探测解码率≥99.9%","100%","100%","通道1：100% 通道2：100% 通道3：99.95% 通道4：99.98%","正常",""]},{"cells":["","","1090Mhz，正确探测解码率≥99.9%","99.95%","100%","通道1：99.98% 通道2：99.93% 通道3：100% 通道4：100%","正常",""]},{"cells":["","","1091Mhz，正确探测解码率≥99.9%","100%","100%","通道1：100% 通道2：99.95% 通道3：99.93% 通道4：100%","正常",""]}],"conclusion":""},{"id":"outqual","name":"输出数据质量测试","icon":"📊","group":"data","type":"table","source":"表6 输出数据质量测试","desc":"数据版本、数据总数、覆盖范围、检测概率等（三机并列）","header":["测试项目","标准值","全向A机","全向B机","定向C机","结论","备注"],"rows":[{"cells":["数据版本及时间","-","V2.1 北京时间2026-09-10-09","V2.1 北京时间2026-09-10-14","V2.1 北京时间2026-09-10-09","正常","见备注6"]},{"cells":["数据总数（个）","-","169293","339424","330620","正常",""]},{"cells":["覆盖范围分析","≥200海里","420km","440km","500km","正常",""]},{"cells":["","覆盖图","","","","正常",""]},{"cells":["数据包格式错误比例","≤5*10-6个/小时","0","0","0","正常",""]},{"cells":["数据时间逆序数（个）","-","0","0","244","C机数据异常","见备注7"]},{"cells":["数据位置跳变数（个）","-","0","0","286951","",""]},{"cells":["数据高度跳变数（个）","-","1","0","83018","",""]},{"cells":["输出数据项种类比例","-","必送项、可选项均符合","必送项、可选项均符合","必送项、可选项均符合","正常",""]},{"cells":["检测概率（更新率=1秒）","≥70% (经验值)","59.43%","61.43%","95.8%","A机 B机 偏低","见备注8"]},{"cells":["检测概率（更新率=2秒）","≥90% (经验值)","83.04%","83.81%","97.13%","",""]},{"cells":["检测概率（更新率=4秒）","≥98% (经验值)","94.09%","94.06%","97.37%","",""]},{"cells":["信标机信号分析","信标报文更新间隔","/","/","/","/",""]},{"cells":["输出稳定性","保持稳定","","","","正常",""]},{"cells":["质量因子","输出NUCp/NIC比例","","","","正常",""]},{"cells":["","输出NACp比例","","","","正常",""]},{"cells":["","输出SIL比例","","","","正常",""]},{"cells":["配置文件及参数值","正常","正常","正常","正常","正常",""]}],"conclusion":""},{"id":"cms","name":"监控维护单元测试","icon":"🖥️","group":"data","type":"table","source":"表7 监控维护单元测试","desc":"CMS 软件版本、CPU/硬盘/内存占用率、各模块运行情况","header":["模块","测试项目","标准值","测试值","结论","备注"],"rows":[{"cells":["状态检查","CMS软件版本","-","V3.6","正常",""]},{"cells":["","CPU占用率","正常","18%","正常",""]},{"cells":["","硬盘占用率","正常","C：62% D：12%","正常",""]},{"cells":["","内存占用率","正常","21%","正常",""]},{"cells":["","指示灯状态","正常","正常","正常",""]},{"cells":["","风扇状态","正常","正常","正常",""]},{"cells":["功能检查","目标数量","-","A机154 B机149 C机219","正常",""]},{"cells":["","A机IP地址","-","166.1.6.9 166.1.70.9","正常",""]},{"cells":["","A机组播地址与端口","-","239.1.1.6:30006 239.1.1.70:30070","正常",""]},{"cells":["","B机IP地址","-","166.1.6.10 166.1.70.10","正常",""]},{"cells":["","B机组播地址与端口","-","239.1.1.6:30006 239.1.1.70:30070","正常",""]},{"cells":["","C机IP地址","-","166.1.6.8 166.1.70.8","正常",""]},{"cells":["","C机组播地址与端口","-","239.1.1.6:30006 239.1.1.70:30070","正常",""]},{"cells":["","记录回放","正常","正常","正常",""]},{"cells":["","航迹与标牌显示","正常","正常","正常",""]},{"cells":["","日志查询","正常","缺少部分日志","异常","见备注9"]},{"cells":["","GNSS天线 状态监控","正常","正常","正常",""]},{"cells":["","射频天线 状态监控","正常","正常","正常",""]},{"cells":["信标机","运行情况","正常","正常","正常",""]},{"cells":["交换机","运行情况","正常","正常","正常",""]}],"conclusion":""},{"id":"loganalysis","name":"设备运行日志分析","icon":"📋","group":"data","type":"conclusion","source":"表8 设备运行日志分析","desc":"设备运行日志分析（梳理时序事件、告警信息）","text":"通过对该ADS-B地面站进行设备运行日志分析，梳理设备时序事件、告警信息，重点核查报文接收状态、链路连通性、设备硬件状态及异常事件发生规律。 发现日志文件有缺失（见上面备注9），没有发现2026年设备运行故障相关信息。具体日期信息如下图所示。","editable":true,"label":"设备运行日志分析（可填写）"},{"id":"previssues","name":"往年巡检问题确认","icon":"📜","group":"data","type":"table","source":"表9 往年巡检问题确认","desc":"往年问题、类型、处理情况、措施建议、2026年巡检确认、现场反馈","header":["序号","存在问题","问题 类型","现场处理情况","措施或建议","2026年 巡检确认","现场 反馈"],"rows":[{"cells":["1","两台接收机IP地址配置与主备网口的对应关系相反。","整改类","1.CMS中地面站内部IP1和IP2配置与地面站设备背板主备网口IP地址的映射关系相反，IP1配置对应备网口，IP2配置对应主网口。 2.检查全向地面站设备板网口，发现全向A机和全向B机的网络数据输出线接反。","现场调整配置、标签与接线，恢复正确映射关系。","正常。",""]},{"cells":["2","定向主机个别指标（解码能力）不满足。","建议类","无。","目标数量及覆盖范围仍满足要求，建议现场加强巡视，必要时更换备件。","仍有。",""]},{"cells":["3","全向接收机A机输出稳定性存在偶然断续情况，存在数据时间逆序数、数据位置跳变数等偏多，这些问题可能存在关联。","建议类","现场测试该机天线驻波比值正常（含天线放大器），测试该机的电性能指标均正常。","建议常规运行以B机主用，同时进一步排查A机原因，可考虑软件处理逻辑等因素。","正常。",""]},{"cells":["4","本地CMS频繁自动卡死退出。","建议类","在现场允许情况下，重新安装CMS软件，并对监控主机开展软件杀毒工作。目前本地CMS软件已经恢复正常运行。","建议现场加强巡视，及时反馈运行情况。","正常。",""]}],"conclusion":""},{"id":"techmgt","name":"技术管理检查","icon":"📋","group":"data","type":"conclusion","source":"表10 技术管理检查","desc":"技术管理检查（风险通告、业务通告、案例分析等落实情况）","text":"专项技术管理检查内容涵盖风险通告、业务通告、案例分析等安全隐患治理及运维精细化指导材料落实情况，具体现场检查及符合情况见附件 1：技术管理检查单（技术保障中心某某ADS-B地面站）。","editable":true,"label":"技术管理检查情况（可填写）"},{"id":"issues","name":"巡检问题汇总及建议","icon":"🚩","group":"overview","type":"issues","source":"表11 巡检问题汇总及建议","desc":"存在问题、问题类型、现场处理情况、是否解决、措施或建议","header":["序号","存在问题","问题 类型","现场处理情况","是否 已解决","措施或建议"],"items":[{"no":"1","problem":"定向C机电性能指标（解码能力）不满足要求。","type":"整改类","onsite":"检查定向C机覆盖范围（含天线放大器）正常。","resolved":"否","measure":"该情况与射频模块老化有关，属于共性问题。运行保障部门应加强巡视定向C机，关注接收电平值变化。必要时更换备件。"},{"no":"2","problem":"全向A机和定向C机守时能力不佳。抽样检查定向C机输出CAT021报文存在时间逆序、位置和高度跳变数偏多。","type":"整改类","onsite":"无。","resolved":"否","measure":"守时能力不佳与时钟模块老化有关，属于共性问题。GNSS天线正常连接时可继续使用，若GNSS天线异常则必须屏蔽输出信号。运行保障部门应组织一次内部培训，确保全员知悉，若备件充足时，可考虑更换。针对输出CAT021报文存在时间逆序等情况，需联系厂家进一步排查原因。"},{"no":"3","problem":"全向A机和全向B机的检测概率（1s/2s/4s）不满足要求。","type":"建议类","onsite":"无。","resolved":"否","measure":"该情况与射频天线受现场雷达塔遮挡有关，安装场地客观条件限制。建议运行保障部门加强巡视目标覆盖情况，常规使用以定向C机输出信号为主。"},{"no":"4","problem":"监控终端CMS软件缺失部分日志文件。","type":"整改类","onsite":"无。","resolved":"否","measure":"该情况与监控终端软件线程存在缺陷有关，属于共性问题。应加强巡视CMS软件的日志文件，若发现有缺失异常，则重启CMS软件恢复。待厂家完善功能再开展升级修复。"},{"no":"5","problem":"定向天线表面有部分浮霉。","type":"整改类","onsite":"无。","resolved":"否","measure":"运行保障部门应加强巡视定向天线，可考虑用软毛刷把表面浮霉清除，再喷一层防霉喷剂或者刷漆。"},{"no":"6","problem":"技术管理检查单（缺失部分预防性检查维护项）。","type":"整改类","onsite":"无。","resolved":"否","measure":"预防性检查和维护需补充站点环境检查、机房环境检查、线缆连接头松动检查；换季检查工作需完善。"}]},{"id":"summary","name":"巡检结论","icon":"✅","group":"summary","type":"conclusion","source":"表12 结论","desc":"巡检小组总体结论","text":"2026年9月10日和10月12日ADS-B巡检小组依据巡检计划及作业指导书，对技术保障中心某某雷达站JZDAK01RM型ADS-B地面站进行了测试和检查，内容包括：运行环境、接收机功能、接收机性能、输出数据质量测试、天馈系统状态和监控系统功能等。此次巡检的JZDAK01RM型ADS-B地面站设备总体运行情况正常，接收机时钟模块老化出现守时不佳、接收机射频模块老化出现解码能力降低导致设备总体性能呈下降趋势。 本次巡检针对ADS-B设备及运行现场技术管理情况，开展专项技术管理检查（涵盖风险通告、业务通告、案例分析等安全隐患治理及运维精细化指导材料落实情况），具体情况见表10。 本次巡检共发现问题6个，现场解决问题0个，提出整改措施5条，运行建议1条，具体情况见表11。"}];
+const SCHEMA = [{"id":"basic","name":"检测信息","icon":"📋","group":"overview","type":"kv","source":"检测信息表","desc":"委托方、样品、检测环境、检测依据","blocks":[{"title":"检测信息表","rows":[["委托 方 信息","委托方","中南空管局通导部"],["","委托方地址","广州市白云区机场路南云东街3号"],["","联系人","岳瑞峰"],["","联系电话","020-86130892"],["","委托方式","委托检测"],["","委托单号","ZNJZ-WT-XJ-2026101"],["样品 信息","名称","1090ES ADS-B地面站（接收）设备"],["","生产商","四川九洲空管科技有限责任公司"],["","编号/序列号","2017.079（A机） 2017.086（B机） 2017.018（C机）"],["","型号规格","JZDAK01RM"],["","数量","3"],["","样品状况","良好"],["","接收日期","2026年9月10日"],["检测 环境","检测地点","广州某某雷达站"],["","温度","21.7℃"],["","相对湿度","45%"],["检测 依据","民用航空通信导航监视运行保障与维护维修规程（AP-115-TM-2016-01） 1090兆赫扩展电文广播式自动相关监视地面站（接收）设备技术要求（MH/T 4036-2012） 1090MHz扩展电文广播式自动相关监视地面站（接收）设备测试要求（AC-115-TM-2012-02） JZDAK01RM型ADS-B地面站设备巡检作业指导书 TECHNICAL SPECIFICATION FOR A 1090MHz EXTENDED SQUITTER ADS-B GROUND STATION（ED-129-2010） TECHNICAL SPECIFICATION FOR A 1090MHz EXTENDED SQUITTER ADS-B GROUND SYSTEM（ED-129B-2016） 设备技术手册",""],["备注","本报告中标注“*”的测试项目为本实验室CNAS认可的检测能力范围。",""]]}]},{"id":"instruments","name":"检测仪表","icon":"🧰","group":"overview","type":"table","source":"检测信息表 / 检测仪表","desc":"名称、型号、设备号、校准有效期","header":["名称","型号","设备号","校准有效期"],"rows":[{"cells":["示波器","DSO-X2024A","ZNJZ-YQ0006","2027/1/15"]},{"cells":["射频信号产生器","SMB100A","ZNJZ-YQ0002","2027/1/15"]},{"cells":["数字万用表","15B","ZNJZ-YQ0001","2027/1/21"]},{"cells":["频谱仪","FSH4","ZNJZ-YQ0012","2027/1/15"]},{"cells":["S模式信号模拟发生器","JZBHS02","ZNJZ-YQ0036","2027/1/15"]},{"cells":["便携式ADS-B分析仪","-","-","2027/1/15"]}],"conclusion":""},{"id":"env","name":"设备运行环境检查","icon":"🌡️","group":"data","type":"table","source":"表1 设备运行环境检查表","desc":"温湿度、接地、防雷、UPS、供电等","header":["检查项目","标准值","检测值","结论","备注"],"rows":[{"cells":["机房温度","不超过27摄氏度","21.7℃","正常",""]},{"cells":["机房湿度","不超过65%","45%","正常",""]},{"cells":["设备接地","设备应有接地线且连接良好","接收机、交换机有接地线","抽查符合",""]},{"cells":["机架接地","小于4欧姆","检查防雷报告0.27Ω","抽查符合","见备注1"]},{"cells":["防雷措施","室内外线路部分需有防雷器，防雷器状态良好","输入馈线、输出网线有防雷器","正常",""]},{"cells":["机房UPS","机房提供两路UPS","两路UPS","正常",""]},{"cells":["电源告警","供电设备无主、次要告警","无","正常",""]},{"cells":["机房防鼠","电缆管道室内外通道口处有防鼠措施","有","正常",""]},{"cells":["机房防尘","良好","良好","正常",""]},{"cells":["机柜风扇","运转良好","正常","正常",""]},{"cells":["ADS-B输出路由检查","ADS-B信号输出链路、标签与实际路由，跟台站资料一致","一致","正常",""]},{"cells":["传输设备告警检查","接入信号对应的ADS-B设备无告警，ADS-B信号外送路由为主备配置","正常","正常",""]}],"conclusion":"备注：1.详见广东省气象防灾技术服务中心检测报告，粤雷检[2026]YFAD-4-0136号。"},{"id":"runstat","name":"设备运行情况统计","icon":"📊","group":"data","type":"table","source":"表2 设备运行情况统计表","desc":"故障时间、故障模块、故障现象、解决过程","header":["序号","故障时间","故障模块","故障现象","解决过程","备注"],"rows":[{"cells":["1","/","/","/","/","/"]},{"cells":["2","/","/","/","/","/"]}],"conclusion":"设备存在的问题： 现场反馈没有其他问题。"},{"id":"recvfunc","name":"接收机功能测试","icon":"🔧","group":"data","type":"table","source":"表3 接收机功能测试","desc":"切换测试、电源测试等（三机并列：全向A机/全向B机/定向C机）","header":["模块","测试项目","标称值","全向A机","全向B机","定向C机","结论","备注"],"rows":[{"cells":["切换测试","双机切换","双机切换","切换正常","切换正常","单机运行","正常",""]},{"cells":["切换测试","双网切换","双网切换","双网输出","双网输出","双网输出","正常",""]},{"cells":["电源测试","直流电压","24V或48V","25.96V/53.48V","25.96V/53.48V","25.96V/53.48V","正常",""]},{"cells":["电源测试","交流电压","220V","219.4V","219.4V","219.4V","正常",""]},{"cells":["电源测试","交直流切换","正常","正常","正常","正常","正常",""]},{"cells":["时间同步","单机时间准确","正常","正常","正常","正常","正常",""]},{"cells":["时间同步","主备机时间一致","时间一致","时间一致","时间一致","时间一致","正常",""]},{"cells":["时间同步","中断GNSS天线1小时后，时间保持能力","偏差小于1秒 （经验值）","偏差12秒","小于1秒","偏差25秒","A机 C机 异常","见备注2"]},{"cells":["驻波比","射频天线驻波比","≤1.5","1.244","1.267","通道1：1.209\n通道2：1.111\n通道3：1.238\n通道4：1.197","正常",""]}],"conclusion":""},{"id":"antenna","name":"天馈线检查","icon":"📡","group":"data","type":"table","source":"表4 天馈线检查","desc":"射频天馈线外观、接头、接地、防水检查（三机并列）","header":["模块","测试项目","全向A机","全向B机","定向C机","检查方法","备注"],"rows":[{"cells":["射频天馈线","射频天线外观","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","有部分浮霉，无物理变形、锈蚀、雷击灼痕、鸟粪堆积","目视检查","见备注3"]},{"cells":["射频天馈线","射频天线支撑底座","底座牢靠和引线固定","底座牢靠和引线固定","底座牢靠和引线固定","目视检查",""]},{"cells":["射频天馈线","射频天线接头紧固","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","目视检查",""]},{"cells":["射频天馈线","射频天线防水情况","防水胶无脱落","防水胶无脱落","防水胶无脱落","目视检查",""]},{"cells":["GNSS天线","GNSS天线外观","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","无物理变形、锈蚀、雷击灼痕、鸟粪堆积","目视检查","见备注4"]},{"cells":["GNSS天线","GNSS天线支撑底座","底座牢靠","底座牢靠","底座牢靠","目视检查",""]},{"cells":["GNSS天线","GNSS天线接头紧固","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","手动检查接头紧固（接收机端）","目视检查",""]},{"cells":["GNSS天线","GNSS天线防水情况","防水胶无脱落","防水胶无脱落","防水胶无脱落","目视检查",""]}],"conclusion":""},{"id":"recvperf","name":"接收机性能测试","icon":"📈","group":"data","type":"table","source":"表5 接收机性能测试","desc":"软件版本、指示灯、电性能指标等（三机并列）","header":["模块","测试项目","标准值","全向A机","全向B机","定向C机","结论","备注"],"rows":[{"cells":["状态检查","地面站软件版本","-","V9.1","V9.1","V9.2","正常",""]},{"cells":["状态检查","地面站FPGA版本","-","V7.1","V7.1","V7.2","正常",""]},{"cells":["状态检查","指示灯状态（交流输入、直流输入、故障指示、告警指示、正常指示）","正常","交流指示灯偏暗","指示灯正常","交流指示灯偏暗","正常",""]},{"cells":["性能测试","处理容量*","≥600批","600","600","600","正常",""]},{"cells":["性能测试","灵敏度*","≤-85dBm","-91dBm","-91dBm","-86dBm","正常",""]},{"cells":["性能测试","动态范围*","≥75dB","88dB","88dB","83dB","正常",""]},{"cells":["性能测试","解码能力*","-88dBm，正确探测解码率≥90%","100%","100%","通道1：53.02% 通道2：47.08% 通道3：69.3% 通道4：90.1%","C机 偏低","见备注5"]},{"cells":["性能测试","解码能力*","-91dBm，正确探测解码率≥15%","96.08%","96.10%","通道1：0% 通道2：0% 通道3：0.4% 通道4：0%","",""]},{"cells":["性能测试","接收频率","1089Mhz，正确探测解码率≥99.9%","100%","100%","通道1：100% 通道2：100% 通道3：99.95% 通道4：99.98%\n通道1：99.98% 通道2：99.93% 通道3：100% 通道4：100%\n通道1：100% 通道2：99.95% 通道3：99.93% 通道4：100%","正常",""]}],"conclusion":""},{"id":"outqual","name":"输出数据质量测试","icon":"📊","group":"data","type":"table","source":"表6 输出数据质量测试","desc":"数据版本、数据总数、覆盖范围、检测概率等（三机并列）","header":["测试项目","标准值","全向A机","全向B机","定向C机","结论","备注"],"rows":[{"cells":["数据版本及时间","-","V2.1 北京时间2026-09-10-09","V2.1 北京时间2026-09-10-14","V2.1 北京时间2026-09-10-09","正常","见备注6"]},{"cells":["数据总数（个）","-","169293","339424","330620","正常",""]},{"cells":["覆盖范围分析","≥200海里","420km","440km","500km","正常",""]},{"cells":["覆盖范围分析","覆盖图","","","","正常",""]},{"cells":["数据包格式错误比例","≤5*10-6个/小时","0","0","0","正常",""]},{"cells":["数据时间逆序数（个）","-","0","0","244","C机数据异常","见备注7"]},{"cells":["数据位置跳变数（个）","-","0","0","286951","",""]},{"cells":["数据高度跳变数（个）","-","1","0","83018","",""]},{"cells":["输出数据项种类比例","-","必送项、可选项均符合","必送项、可选项均符合","必送项、可选项均符合","正常",""]},{"cells":["检测概率（更新率=1秒）","≥70% (经验值)","59.43%","61.43%","95.8%","A机 B机 偏低","见备注8"]},{"cells":["检测概率（更新率=2秒）","≥90% (经验值)","83.04%","83.81%","97.13%","",""]},{"cells":["检测概率（更新率=4秒）","≥98% (经验值)","94.09%","94.06%","97.37%","",""]},{"cells":["信标机信号分析","信标报文更新间隔","/","/","/","/",""]},{"cells":["输出稳定性","保持稳定","","","","正常",""]},{"cells":["质量因子","输出NUCp/NIC比例","","","","正常",""]},{"cells":["质量因子","输出NACp比例","","","","正常",""]},{"cells":["质量因子","输出SIL比例","","","","正常",""]},{"cells":["配置文件及参数值","正常","正常","正常","正常","正常",""]}],"conclusion":""},{"id":"cms","name":"监控维护单元测试","icon":"🖥️","group":"data","type":"table","source":"表7 监控维护单元测试","desc":"CMS 软件版本、CPU/硬盘/内存占用率、各模块运行情况","header":["模块","测试项目","标准值","测试值","结论","备注"],"rows":[{"cells":["状态检查","CMS软件版本","-","V3.6","正常",""]},{"cells":["","CPU占用率","正常","18%","正常",""]},{"cells":["","硬盘占用率","正常","C：62% D：12%","正常",""]},{"cells":["","内存占用率","正常","21%","正常",""]},{"cells":["","指示灯状态","正常","正常","正常",""]},{"cells":["","风扇状态","正常","正常","正常",""]},{"cells":["功能检查","目标数量","-","A机154 B机149 C机219","正常",""]},{"cells":["","A机IP地址","-","166.1.6.9 166.1.70.9","正常",""]},{"cells":["","A机组播地址与端口","-","239.1.1.6:30006 239.1.1.70:30070","正常",""]},{"cells":["","B机IP地址","-","166.1.6.10 166.1.70.10","正常",""]},{"cells":["","B机组播地址与端口","-","239.1.1.6:30006 239.1.1.70:30070","正常",""]},{"cells":["","C机IP地址","-","166.1.6.8 166.1.70.8","正常",""]},{"cells":["","C机组播地址与端口","-","239.1.1.6:30006 239.1.1.70:30070","正常",""]},{"cells":["","记录回放","正常","正常","正常",""]},{"cells":["","航迹与标牌显示","正常","正常","正常",""]},{"cells":["","日志查询","正常","缺少部分日志","异常","见备注9"]},{"cells":["","GNSS天线 状态监控","正常","正常","正常",""]},{"cells":["","射频天线 状态监控","正常","正常","正常",""]},{"cells":["信标机","运行情况","正常","正常","正常",""]},{"cells":["交换机","运行情况","正常","正常","正常",""]}],"conclusion":""},{"id":"loganalysis","name":"设备运行日志分析","icon":"📋","group":"data","type":"conclusion","source":"表8 设备运行日志分析","desc":"设备运行日志分析（梳理时序事件、告警信息）","text":"通过对该ADS-B地面站进行设备运行日志分析，梳理设备时序事件、告警信息，重点核查报文接收状态、链路连通性、设备硬件状态及异常事件发生规律。 发现日志文件有缺失（见上面备注9），没有发现2026年设备运行故障相关信息。具体日期信息如下图所示。","editable":true,"label":"设备运行日志分析（可填写）"},{"id":"previssues","name":"往年巡检问题确认","icon":"📜","group":"data","type":"table","source":"表9 往年巡检问题确认","desc":"往年问题、类型、处理情况、措施建议、2026年巡检确认、现场反馈","header":["序号","存在问题","问题 类型","现场处理情况","措施或建议","2026年 巡检确认","现场 反馈"],"rows":[{"cells":["1","两台接收机IP地址配置与主备网口的对应关系相反。","整改类","1.CMS中地面站内部IP1和IP2配置与地面站设备背板主备网口IP地址的映射关系相反，IP1配置对应备网口，IP2配置对应主网口。 2.检查全向地面站设备板网口，发现全向A机和全向B机的网络数据输出线接反。","现场调整配置、标签与接线，恢复正确映射关系。","正常。",""]},{"cells":["2","定向主机个别指标（解码能力）不满足。","建议类","无。","目标数量及覆盖范围仍满足要求，建议现场加强巡视，必要时更换备件。","仍有。",""]},{"cells":["3","全向接收机A机输出稳定性存在偶然断续情况，存在数据时间逆序数、数据位置跳变数等偏多，这些问题可能存在关联。","建议类","现场测试该机天线驻波比值正常（含天线放大器），测试该机的电性能指标均正常。","建议常规运行以B机主用，同时进一步排查A机原因，可考虑软件处理逻辑等因素。","正常。",""]},{"cells":["4","本地CMS频繁自动卡死退出。","建议类","在现场允许情况下，重新安装CMS软件，并对监控主机开展软件杀毒工作。目前本地CMS软件已经恢复正常运行。","建议现场加强巡视，及时反馈运行情况。","正常。",""]}],"conclusion":""},{"id":"techmgt","name":"技术管理检查","icon":"📋","group":"data","type":"conclusion","source":"表10 技术管理检查","desc":"技术管理检查（风险通告、业务通告、案例分析等落实情况）","text":"专项技术管理检查内容涵盖风险通告、业务通告、案例分析等安全隐患治理及运维精细化指导材料落实情况，具体现场检查及符合情况见附件 1：技术管理检查单（技术保障中心某某ADS-B地面站）。","editable":true,"label":"技术管理检查情况（可填写）"},{"id":"issues","name":"巡检问题汇总及建议","icon":"🚩","group":"overview","type":"issues","source":"表11 巡检问题汇总及建议","desc":"存在问题、问题类型、现场处理情况、是否解决、措施或建议","header":["序号","存在问题","问题 类型","现场处理情况","是否 已解决","措施或建议"],"items":[{"no":"1","problem":"定向C机电性能指标（解码能力）不满足要求。","type":"整改类","onsite":"检查定向C机覆盖范围（含天线放大器）正常。","resolved":"否","measure":"该情况与射频模块老化有关，属于共性问题。运行保障部门应加强巡视定向C机，关注接收电平值变化。必要时更换备件。"},{"no":"2","problem":"全向A机和定向C机守时能力不佳。抽样检查定向C机输出CAT021报文存在时间逆序、位置和高度跳变数偏多。","type":"整改类","onsite":"无。","resolved":"否","measure":"守时能力不佳与时钟模块老化有关，属于共性问题。GNSS天线正常连接时可继续使用，若GNSS天线异常则必须屏蔽输出信号。运行保障部门应组织一次内部培训，确保全员知悉，若备件充足时，可考虑更换。针对输出CAT021报文存在时间逆序等情况，需联系厂家进一步排查原因。"},{"no":"3","problem":"全向A机和全向B机的检测概率（1s/2s/4s）不满足要求。","type":"建议类","onsite":"无。","resolved":"否","measure":"该情况与射频天线受现场雷达塔遮挡有关，安装场地客观条件限制。建议运行保障部门加强巡视目标覆盖情况，常规使用以定向C机输出信号为主。"},{"no":"4","problem":"监控终端CMS软件缺失部分日志文件。","type":"整改类","onsite":"无。","resolved":"否","measure":"该情况与监控终端软件线程存在缺陷有关，属于共性问题。应加强巡视CMS软件的日志文件，若发现有缺失异常，则重启CMS软件恢复。待厂家完善功能再开展升级修复。"},{"no":"5","problem":"定向天线表面有部分浮霉。","type":"整改类","onsite":"无。","resolved":"否","measure":"运行保障部门应加强巡视定向天线，可考虑用软毛刷把表面浮霉清除，再喷一层防霉喷剂或者刷漆。"},{"no":"6","problem":"技术管理检查单（缺失部分预防性检查维护项）。","type":"整改类","onsite":"无。","resolved":"否","measure":"预防性检查和维护需补充站点环境检查、机房环境检查、线缆连接头松动检查；换季检查工作需完善。"}]},{"id":"summary","name":"巡检结论","icon":"✅","group":"summary","type":"conclusion","source":"表12 结论","desc":"巡检小组总体结论","text":"2026年9月10日和10月12日ADS-B巡检小组依据巡检计划及作业指导书，对技术保障中心某某雷达站JZDAK01RM型ADS-B地面站进行了测试和检查，内容包括：运行环境、接收机功能、接收机性能、输出数据质量测试、天馈系统状态和监控系统功能等。此次巡检的JZDAK01RM型ADS-B地面站设备总体运行情况正常，接收机时钟模块老化出现守时不佳、接收机射频模块老化出现解码能力降低导致设备总体性能呈下降趋势。 本次巡检针对ADS-B设备及运行现场技术管理情况，开展专项技术管理检查（涵盖风险通告、业务通告、案例分析等安全隐患治理及运维精细化指导材料落实情况），具体情况见表10。 本次巡检共发现问题6个，现场解决问题0个，提出整改措施5条，运行建议1条，具体情况见表11。"}];
 const STORE_KEY = 'adsb_insp_v1';
 
 const store = {
@@ -633,7 +646,33 @@ function renderSection(rec, s){
   else if(s.type==='grouped') body = renderGrouped(rec, s);
   else if(s.type==='issues') body = renderIssues(rec, s);
   else if(s.type==='conclusion') body = renderConclusion(rec, s);
+  // 图片区：除「结论」类以外的分节都加（可插入多张照片）
+  if(s.type !== 'conclusion') body += renderImgZone(rec, s);
   return sectionHeader(s) + body;
+}
+
+/* ---------- 图片区（每节可插入多张图片，压缩后存 localStorage） ---------- */
+function renderImgZone(rec, s){
+  const d = secData(rec, s.id);
+  const imgs = d.images || [];
+  let h = `<div class="card imgzone" data-imgzone="${s.id}">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <h3 style="margin:0;flex:1">📷 图片区 <span class="sub">（${imgs.length} 张）</span></h3>
+    </div>
+    <div class="hint">可现场拍照或从相册选图，图片会自动压缩后保存到本机；单张建议 ≤ 2MB。</div>
+    <div class="imgs">`;
+  imgs.forEach((im, ix)=>{
+    h += `<div class="th">
+      <img src="${im.data}" alt="${esc(im.name||'')}" data-img-preview="${s.id}:${ix}">
+      <button class="del" data-img-del="${s.id}:${ix}" title="删除">✕</button>
+      <div class="cap">${esc(im.name||'')}</div>
+    </div>`;
+  });
+  h += `<div class="add" data-img-add="${s.id}"><span class="ic">＋</span>添加图片</div>
+    </div>
+    <input type="file" accept="image/*" multiple style="display:none" data-img-input="${s.id}">
+  </div>`;
+  return h;
 }
 
 /* ---------- kv（基本信息） ---------- */
@@ -738,7 +777,15 @@ function renderCheck(rec, s){
 function renderTable(rec, s){
   const d = secData(rec, s.id);
   const key = 'rows';
-  if(!d[key]) d[key] = s.rows.map(()=>s.header.map(()=>'')); // 清空参考数据，初始为空
+  if(!d[key]){
+    // ADS-B：参考信息列（模块/测试项目/标称值/标准值等）初始显示原文，仅"填写列"留空
+    const FILL_KEYS = /^(全向A机|全向B机|定向C机|测试值|检测值|结论|备注|检查情况|现场.*|解决过程|故障现象)$/;
+    d[key] = s.rows.map(r => r.cells.map((c, ci) => {
+      const h = (s.header[ci] || '').trim();
+      if (FILL_KEYS.test(h)) return '';
+      return c || '';
+    }));
+  }
   const rows = d[key];
   let html = `<div class="hint"><span>✏️</span><span>表格可直接在平板上逐格编辑；左侧「操作」列的 ✕ 可删行（无需滑动），右上「＋ 加行」可增行。</span></div>`;
   html += `<div class="card" style="padding:10px">
@@ -747,7 +794,11 @@ function renderTable(rec, s){
       <button class="btn sm ghost" data-addtrow>＋ 加行</button>
     </div>
     <div class="tbl-wrap"><table class="tbl">
-    <thead><tr><th class="opcol">操作</th>${s.header.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>`;
+    <thead><tr><th class="opcol">操作</th>${s.header.map(h=>{
+      const lc = /测试项目|检查项目|存在问题|故障现象|解决过程|措施|现场处理|检查方法/.test(h);
+      const mc = /标称值|标准值|模块/.test(h);
+      return `<th${lc?' style="min-width:200px"':(mc?' style="min-width:130px"':'')}>${esc(h)}</th>`;
+    }).join('')}</tr></thead><tbody>`;
   rows.forEach((r, ri)=>{
     const hl = s.group==='alarm' && r.some(c=>/^\d/.test(c) && parseFloat(c)>60);
     html += `<tr class="${hl?'hl':''}"><td class="opcell"><button class="btn sm danger" data-deltrow="${ri}" title="删除这一行">✕</button></td>` + s.header.map((h, ci)=>{
@@ -756,6 +807,12 @@ function renderTable(rec, s){
       if(/^(结论|检查结果|链路状态|是否.*|检测结果)$/.test(h)){
         const opts = ['', '正常','异常','符合规定','不符合规定','符合要求','不符合要求'].map(o=>`<option value="${o}" ${val===o?'selected':''}>${o||'—'}</option>`).join('');
         return `<td><select data-tcell="${ri}:${ci}">${opts}</select></td>`;
+      }
+      const longCol = /测试项目|检查项目|存在问题|故障现象|解决过程|措施|现场处理|检查方法/.test(h);
+      const midCol = /标称值|标准值|模块/.test(h);
+      if(longCol || midCol){
+        // 参考信息列：用 textarea 自动换行（可编辑），避免长文本被截断
+        return `<td><textarea data-tcell="${ri}:${ci}" style="width:100%;${longCol?'min-width:200px':'min-width:130px'};min-height:44px">${esc(val)}</textarea></td>`;
       }
       return `<td><input data-tcell="${ri}:${ci}" value="${esc(val)}"></td>`;
     }).join('') + `</tr>`;
@@ -844,6 +901,78 @@ function bindDynamic(root){
   });
   const cb = root.querySelector('[data-copybasic]');
   if(cb) cb.onclick = ()=>{ saveStore(); toast('已保存基本信息'); };
+
+  // ---------- 图片区 ----------
+  root.querySelectorAll('[data-img-add]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const sid = btn.dataset.imgAdd;
+      const inp = root.querySelector('[data-img-input="'+sid+'"]');
+      if(inp) inp.click();
+    };
+  });
+  root.querySelectorAll('[data-img-input]').forEach(inp=>{
+    inp.onchange = ()=>{
+      const sid = inp.dataset.imgInput;
+      const files = Array.from(inp.files||[]);
+      if(!files.length) return;
+      let done = 0;
+      files.forEach(f=>{
+        // 压缩：最长边 1000px，JPEG 0.7
+        const rdr = new FileReader();
+        rdr.onload = ()=>{
+          const img = new Image();
+          img.onload = ()=>{
+            const maxSide = 1000;
+            let w = img.width, hh = img.height;
+            if(w > maxSide || hh > maxSide){
+              if(w >= hh){ hh = Math.round(hh * maxSide / w); w = maxSide; }
+              else { w = Math.round(w * maxSide / hh); hh = maxSide; }
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = hh;
+            cv.getContext('2d').drawImage(img, 0, 0, w, hh);
+            const data = cv.toDataURL('image/jpeg', 0.7);
+            const s = SCHEMA.find(x=>x.id===sid);
+            const d = secData(active(), sid);
+            if(!d.images) d.images = [];
+            d.images.push({ name: f.name || ('图片'+(d.images.length+1)), data });
+            done++;
+            if(done === files.length){
+              active().updatedAt = Date.now();
+              saveStore(); renderAll();
+              toast('已添加 ' + files.length + ' 张图片');
+            }
+          };
+          img.src = rdr.result;
+        };
+        rdr.readAsDataURL(f);
+      });
+      inp.value = '';
+    };
+  });
+  root.querySelectorAll('[data-img-del]').forEach(b=>b.onclick=()=>{
+    const [sid, ix] = b.dataset.imgDel.split(':');
+    const d = secData(active(), sid);
+    if(!d.images) return;
+    if(!confirm('删除这张图片？')) return;
+    d.images.splice(Number(ix),1);
+    active().updatedAt = Date.now();
+    saveStore(); renderAll();
+    toast('已删除图片');
+  });
+  root.querySelectorAll('[data-img-preview]').forEach(imgEl=>{
+    imgEl.onclick = ()=>{
+      const [sid, ix] = imgEl.dataset.imgPreview.split(':');
+      const d = secData(active(), sid);
+      const im = d.images && d.images[Number(ix)];
+      if(!im) return;
+      // 用新窗口放大
+      const w = window.open('', '_blank', 'width=800,height=600');
+      if(!w) return;
+      w.document.write('<html><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;height:100vh"><img src="'+im.data+'" style="max-width:100%;max-height:100%"></body></html>');
+      w.document.close();
+    };
+  });
 
   // perf
   root.querySelectorAll('[data-cell]').forEach(el=>{
@@ -1404,6 +1533,14 @@ function buildReportHTML(rec){
       const txt = (d.text||'').trim();
       if(txt) out.push(`<div style="margin-top:6px"><b>补充说明：</b>${pdfEsc(txt)}</div>`);
       if(!s.text && !txt) out.push('<div style="color:#999">（未填写）</div>');
+    }
+    // 图片区（PDF 中也输出）
+    if(s.type !== 'conclusion' && d && d.images && d.images.length){
+      out.push('<div class="sec-img"><div style="font-weight:700;margin:8px 0 4px">图片</div><div style="display:flex;flex-wrap:wrap;gap:6px">');
+      d.images.forEach(im=>{
+        out.push(`<div style="width:150px;page-break-inside:avoid"><img src="${im.data}" style="width:150px;max-height:120px;object-fit:cover;border:1px solid #bbb"><div style="font-size:10px;color:#666;text-align:center">${pdfEsc(im.name||'')}</div></div>`);
+      });
+      out.push('</div></div>');
     }
     out.push('</div>');
   });
