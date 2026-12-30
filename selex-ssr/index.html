@@ -1328,6 +1328,7 @@ function bindDynamic(root){
     else if(act==='open'){ store.activeId=b.dataset.id; saveStore(); go('overview'); }
     else if(act==='export'){ exportJSON(); }
     else if(act==='exportcsv'){ exportCSV(); }
+    else if(act==='xlsx'){ exportXlsx(); }
     else if(act==='import'){ importJSON(); }
     else if(act==='del'){ if(confirm('确认删除该记录？')){ store.records=store.records.filter(r=>r.id!==b.dataset.id); if(!store.records.length) store.records.push(newRecord()); store.activeId=store.records[0].id; saveStore(); renderAll(); } }
     else if(act==='print'){ window.print(); }
@@ -1353,6 +1354,7 @@ function renderRecords(){
   html += `<div class="toolbar">
     <button class="btn pri" data-act="new">＋ 新建巡检记录</button>
     <div class="sp"></div>
+    <button class="btn sm pri" data-act="xlsx">📊 导出 Excel</button>
     <button class="btn sm" data-act="export">⬇ 导出全部（JSON）</button>
     <button class="btn sm" data-act="import">⬆ 导入 JSON</button>
   </div>`;
@@ -1588,6 +1590,265 @@ function importJSON(){
   };
   inp.click();
 }
+/* ============================================================
+   导出 Excel（.xlsx）：浏览器端生成，纯 JS，无需外部库
+   ============================================================ */
+/* 极简 ZIP 打包（store 无压缩），仅用于把 sheet xml 等打进 xlsx */
+function xlsxZip(files){
+  const enc = new TextEncoder();
+  const crcTable = new Uint32Array(256);
+  for (let i=0;i<256;i++){ let c=i; for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1); crcTable[i]=c>>>0; }
+  const crc32 = (u8)=>{ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c = crcTable[(c^u8[i])&0xFF] ^ (c>>>8); return (c^0xFFFFFFFF)>>>0; };
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  const u8 = (s)=> typeof s==='string' ? enc.encode(s) : s;
+  files.forEach(f=>{
+    const nameB = enc.encode(f.name);
+    const data = u8(f.data);
+    const crc = crc32(data);
+    const hdr = new Uint8Array(30 + nameB.length);
+    const dv = new DataView(hdr.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);          // version needed
+    dv.setUint16(6, 0x0800, true);      // flag: UTF-8 names
+    dv.setUint16(8, 0, true);           // method: store
+    dv.setUint16(10, 0, true);          // time
+    dv.setUint16(12, 0x21, true);       // date (1980-01-01)
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, data.length, true);
+    dv.setUint32(22, data.length, true);
+    dv.setUint16(26, nameB.length, true);
+    dv.setUint16(28, 0, true);
+    hdr.set(nameB, 30);
+    parts.push(hdr, data);
+    const c = new Uint8Array(46 + nameB.length);
+    const cd = new DataView(c.buffer);
+    cd.setUint32(0, 0x02014b50, true);
+    cd.setUint16(4, 20, true); cd.setUint16(6, 20, true);
+    cd.setUint16(8, 0x0800, true); cd.setUint16(10, 0, true);
+    cd.setUint16(12, 0, true); cd.setUint16(14, 0x21, true);
+    cd.setUint32(16, crc, true); cd.setUint32(20, data.length, true); cd.setUint32(24, data.length, true);
+    cd.setUint16(28, nameB.length, true);
+    cd.setUint32(42, offset, true);
+    c.set(nameB, 46);
+    central.push(c);
+    offset += 30 + nameB.length + data.length;
+  });
+  const centralSize = central.reduce((a,b)=>a+b.length, 0);
+  const end = new Uint8Array(22);
+  const ed = new DataView(end.buffer);
+  ed.setUint32(0, 0x06054b50, true);
+  ed.setUint16(8, files.length, true); ed.setUint16(10, files.length, true);
+  ed.setUint32(12, centralSize, true);
+  ed.setUint32(16, offset, true);
+  const total = offset + centralSize + 22;
+  const out = new Uint8Array(total);
+  let p = 0;
+  parts.forEach(x=>{ out.set(x, p); p += x.length; });
+  central.forEach(x=>{ out.set(x, p); p += x.length; });
+  out.set(end, p);
+  return out;
+}
+/* XML 转义 + 非法字符剔除 */
+function xEscape(s){
+  return String(s==null?'':s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+/* 列号 → A/B/... */
+function colName(n){
+  let s='';
+  while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); }
+  return s;
+}
+/* 生成 worksheet xml：rows = [[{v,style,type}...]...] */
+function xlsxSheetXml(rows){
+  let out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<sheetData>';
+  rows.forEach((row, ri)=>{
+    out += `<row r="${ri+1}">`;
+    row.forEach((cell, ci)=>{
+      if(cell==null) return;
+      const ref = colName(ci+1) + (ri+1);
+      const v = (typeof cell==='object') ? cell.v : cell;
+      const style = (typeof cell==='object' && cell.style) ? ` s="${cell.style}"` : '';
+      const isNum = (typeof cell==='object' && cell.type==='n');
+      if(v==='' || v==null) { out += `<c r="${ref}"${style}/>`; return; }
+      const text = String(v);
+      if(isNum && /^-?\d+(\.\d+)?$/.test(text)) out += `<c r="${ref}"${style}><v>${text}</v></c>`;
+      else out += `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xEscape(text)}</t></is></c>`;
+    });
+    out += '</row>';
+  });
+  out += '</sheetData></worksheet>';
+  return out;
+}
+/* 共享样式：0 默认，1 表头(灰底粗体)，2 节标题(品牌色粗体大字) */
+function xlsxStylesXml(){
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="3">' +
+      '<font><sz val="11"/><name val="Microsoft YaHei"/></font>' +
+      '<font><b/><sz val="11"/><name val="Microsoft YaHei"/></font>' +
+      '<font><b/><sz val="13"/><color rgb="FF1E3A5F"/><name val="Microsoft YaHei"/></font>' +
+    '</fonts>' +
+    '<fills count="3">' +
+      '<fill><patternFill patternType="none"/></fill>' +
+      '<fill><patternFill patternType="gray125"/></fill>' +
+      '<fill><patternFill patternType="solid"><fgColor rgb="FFEFF3F8"/><bgColor indexed="64"/></patternFill></fill>' +
+    '</fills>' +
+    '<borders count="2">' +
+      '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+      '<border><left style="thin"><color rgb="FFB7C3D0"/></left><right style="thin"><color rgb="FFB7C3D0"/></right><top style="thin"><color rgb="FFB7C3D0"/></top><bottom style="thin"><color rgb="FFB7C3D0"/></bottom><diagonal/></border>' +
+    '</borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="3">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '</cellXfs>' +
+    '</styleSheet>';
+}
+function xlsxWorkbookXml(sheetNames){
+  let sheets='';
+  sheetNames.forEach((n,i)=>{ sheets += `<sheet name="${xEscape(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`; });
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<sheets>'+sheets+'</sheets></workbook>';
+}
+/* 工作表名：去掉 Excel 不允许的字符，最长 31 */
+function safeSheetName(n){ return (n||'Sheet').replace(/[\\\/\?\*\[\]:]/g,'_').slice(0,31); }
+/* 把 Excel 包成 .xlsx 下载。sheets = [{name, rows}] */
+function downloadXlsx(sheets, fileName){
+  const names = sheets.map(s=>safeSheetName(s.name));
+  let ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
+  names.forEach((n,i)=>{ ct += `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`; });
+  ct += '</Types>';
+  let rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  let wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">';
+  names.forEach((n,i)=>{ wbRels += `<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`; });
+  wbRels += `<Relationship Id="rId${names.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const files = [
+    {name:'[Content_Types].xml', data:ct},
+    {name:'_rels/.rels', data:rels},
+    {name:'xl/workbook.xml', data:xlsxWorkbookXml(names)},
+    {name:'xl/_rels/workbook.xml.rels', data:wbRels},
+    {name:'xl/styles.xml', data:xlsxStylesXml()}
+  ];
+  sheets.forEach((s,i)=>{ files.push({name:`xl/worksheets/sheet${i+1}.xml`, data:xlsxSheetXml(s.rows)}); });
+  const bytes = xlsxZip(files);
+  const blob = new Blob([bytes], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* 把一条记录整理成"每分节一块"的二维表（复用页面已填值） */
+function exportXlsx(){
+  const rec = active();
+  const sheets = [];
+  const secTitle = (t)=>[ {v:t, style:2} ];
+  // 1) 巡检信息
+  const m = rec.meta || {};
+  const info = [
+    secTitle('巡检基本信息'),
+    [ {v:'巡检单位', style:1}, {v:m.org||''} ],
+    [ {v:'巡检地点', style:1}, {v:m.site||''} ],
+    [ {v:'巡检日期', style:1}, {v:m.date||''} ],
+    [ {v:'巡检人', style:1}, {v:m.inspector||''} ],
+    [ {v:'记录状态', style:1}, {v:rec.submitted?'已提交':'草稿'} ],
+    [ {v:'记录ID', style:1}, {v:rec.id||''} ],
+    []
+  ];
+  sheets.push({name:'巡检信息', rows:info});
+
+  // 2) 每个分节一个 sheet
+  SCHEMA.forEach(s=>{
+    const d = rec.data ? (rec.data[s.id]||{}) : {};
+    const rows = [];
+    rows.push(secTitle(s.name));
+    if(s.type==='grid'){
+      (s.grid||[]).forEach((row, ri)=>{
+        const line = [];
+        row.forEach((c, ci)=>{
+          if(c.skip) return;
+          const v = (d['g_'+ri+'_'+ci] !== undefined) ? d['g_'+ri+'_'+ci] : (c.text||'');
+          line.push({v:v, style:(c.rowspan&&c.rowspan>1)?1:0});
+        });
+        rows.push(line);
+      });
+    }
+    else if(s.type==='table'){
+      const hdr = s.header||[];
+      rows.push(hdr.map(h=>({v:h, style:1})));
+      const rr = d.rows || s.rows.map(r=>r.cells.map(()=>''));
+      rr.forEach((r, ri)=>{
+        const line = [];
+        hdr.forEach((h, ci)=>{
+          if(isImgCell(s, ri, ci)){
+            const list = (d.cellimg||{})[ri+':'+ci] || [];
+            line.push({v: list.length ? '（已录入图片 '+list.length+' 张）' : ''});
+          }else{
+            line.push({v: r[ci]||''});
+          }
+        });
+        rows.push(line);
+      });
+      if(s.conclusion) rows.push([{v:'结论：'+s.conclusion}]);
+    }
+    else if(s.type==='issues'){
+      const hdr = ['序号','存在问题','问题类型','现场处理情况','是否已解决','措施或建议'];
+      rows.push(hdr.map(h=>({v:h, style:1})));
+      const it = d.issues || {};
+      const keys = Object.keys(it).map(Number).sort((a,b)=>a-b);
+      const base = (s.items||[]);
+      const n = Math.max(base.length, keys.length?keys[keys.length-1]+1:0);
+      for(let i=0;i<n;i++){
+        const v = it[i] || base[i] || {};
+        if(!(v.problem||v.measure||v.onsite||v.resolved)) continue;
+        rows.push([v.no||String(i+1), v.problem||'', v.type||'', v.onsite||'', v.resolved||'', v.measure||'']);
+      }
+    }
+    else if(s.type==='conclusion'){
+      if(s.text) rows.push([{v:'结论：'}, {v:s.text}]);
+      if((d.text||'').trim()) rows.push([{v:'补充说明：', style:1}, {v:d.text}]);
+    }
+    else if(s.type==='kv'){
+      (s.blocks||[]).forEach((b, bi)=>{
+        rows.push(secTitle(b.title));
+        b.rows.forEach((row, ri)=>{
+          const label = row[1]!==undefined ? row[1] : row[0];
+          let vIdx = 2;
+          if(row[2]!==undefined && row[2]===label && row[3]!==undefined && row[3]!==label) vIdx = 3;
+          const val = row[vIdx]!==undefined ? row[vIdx] : '';
+          const got = d[`${bi}_${ri}`];
+          rows.push([label, got!==undefined ? got : val]);
+        });
+      });
+    }
+    // 现场照片提示（不嵌入图片，仅说明数量）
+    if(s.type!=='conclusion'){
+      const imgs = d.images || [];
+      if(imgs.length) rows.push([{v:'现场照片：'+imgs.length+' 张（见 PDF 报告）'}]);
+    }
+    if(rows.length>1) sheets.push({name:s.name, rows});
+  });
+
+  const d = new Date();
+  const stamp = d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  downloadXlsx(sheets, `SELEX二次雷达巡检数据_${stamp}.xlsx`);
+  toast('已导出 Excel（'+sheets.length+' 个工作表）');
+}
+
 function exportCSV(){
   // 导出关键检查项 + 问题表
   const rows = [['记录ID','单位','地点','日期','巡检人','来源','类型','问题/检查项','结果/类型','备注/建议','是否解决']];
